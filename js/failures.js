@@ -352,6 +352,312 @@
       ]
     },
 
+    // HYD procedures with no earlier drill, from the owner's FCOM (PRO-ABN-HYD, Nov 2021). Hydraulic
+    // E/WD lines and STATUS follow the FCOM text; STATUS/INOP lines still to be checked against the owner's screenshots.
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD B RSVR LO LVL; STATUS/INOP lines still to come from the owner's screenshots
+    'hyd-b-lvl': {
+      title: 'HYD B RSVR LO LVL', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL350',
+      brief: 'FCOM: cruise at FL350. The blue reservoir level falls below its limit: a leak in the blue system.',
+      learn: HYD_LEARN.concat(['The alert comes when the blue fluid quantity is below 2.4 litres. Blue has only its electric pump to switch off: there is no PTU to isolate.']),
+      setup: function (s) { var b = s.hyd.B; b.rsvr = 'lo'; b.qty = 0.05; b.leak = true; b.p = 0; },
+      lights: [B_PUMP],
+      memo: [{ t: '*F/CTL', c: 'a' }],
+      steps: [
+        MASTER,
+        A('BLUE ELEC PUMP', 'OFF', B_PUMP, { clears: true, fx: function (s) { s.hyd.B.pump = 'off'; }, why: 'Without fluid the pump would run dry and overheat.' }),
+        N('B SYS LO PR', 'a'),
+        Q('Why does this alert also list EMER GEN as inoperative on STATUS?', 'The RAT, which drives the emergency generator, uses the blue system', ['The emergency generator runs from the green system', 'The blue pump supplies the batteries', 'The generator is switched off with the pump'],
+          'The RAT pressurises the blue system, and that turns the emergency generator. With the blue fluid lost, the RAT has nothing to work on.')
+      ],
+      seq: [
+        { lines: [], memo: [{ t: '*F/CTL', c: 'a' }], sd: 'F/CTL',
+          text: 'Secondary failure *F/CTL: the SD shows the F/CTL page. Check what is left to fly the aircraft.', note: 'ECAM shows the F/CTL page for the secondary failure.' },
+        { lines: [], memo: [], sd: 'STS',
+          sts: { left: [['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['SLATS SLOW', 'g'], ['CAT 3 SINGLE ONLY', 'g']],
+            inop: ['B HYD', 'SPLR 3', 'CAT 3 DUAL', 'EMER GEN', 'B ELEC PUMP', 'STEEP APPR'] },
+          text: 'STATUS is shown. Review it with the other pilot.', note: 'Secondary failure reviewed. STATUS is shown.' }
+      ]
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD B RSVR OVHT; STATUS/INOP lines still to come from the owner's screenshots
+    'hyd-b-ovht': {
+      title: 'HYD B RSVR OVHT', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL350',
+      brief: 'FCOM: cruise at FL350. The blue reservoir fluid is too hot: 93 degrees C or more.',
+      learn: HYD_LEARN.concat(['The alert resets when the temperature falls back to 88 degrees C. If it does, the blue electric pump may be put back to AUTO for the approach.']),
+      setup: function (s) { s.hyd.B.fail = true; s.hyd.B.p = 0; },
+      lights: [B_PUMP],
+      memo: [{ t: '*F/CTL', c: 'a' }],
+      steps: [
+        MASTER,
+        A('BLUE ELEC PUMP', 'OFF', B_PUMP, { clears: true, fx: function (s) { s.hyd.B.pump = 'off'; }, why: 'Stops the pump heating the fluid further.' }),
+        N('B SYS LO PR', 'a'),
+        Q('When may the blue electric pump be used again?', 'On the approach, if the overheat indication has gone out', ['Never, for the rest of the flight', 'As soon as the alert is cleared with CLR', 'Only after landing'],
+          'STATUS gives IF BLUE OVHT OUT: BLUE ELEC PUMP AUTO. The system is only recovered when the fluid has cooled.')
+      ],
+      seq: [
+        { lines: [], memo: [{ t: '*F/CTL', c: 'a' }], sd: 'F/CTL',
+          text: 'Secondary failure *F/CTL: the SD shows the F/CTL page. Check what is left to fly the aircraft.', note: 'ECAM shows the F/CTL page for the secondary failure.' },
+        { lines: [], memo: [], sd: 'STS',
+          sts: { left: [['APPR PROC HYD LO PR', 'w'], ['.IF BLUE OVHT OUT:', 'w'], ['-BLUE ELEC PUMP......AUTO', 'c'], ['.IF SYS NOT RECOVERED:', 'w'], ['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['SLATS SLOW', 'g'], ['CAT 3 SINGLE ONLY', 'g']],
+            inop: ['B HYD', 'SPLR 3', 'CAT 3 DUAL', 'B ELEC PUMP', 'STEEP APPR'] },
+          text: 'STATUS is shown. Review it with the other pilot.', note: 'Secondary failure reviewed. STATUS is shown.' }
+      ]
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD B RSVR LO AIR PR; STATUS/INOP lines still to come from the owner's screenshots
+    'hyd-b-air': {
+      title: 'HYD B RSVR LO AIR PR', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL350',
+      brief: 'FCOM: cruise at FL350. The air pressure in the blue reservoir is low and the blue pressure starts to fluctuate.',
+      learn: HYD_LEARN.concat(['The reservoir is pressurised with air so the pump is fed fluid. Low air pressure risks cavitation, which gets worse with altitude: after descending, the system may come back.']),
+      setup: function (s) { s.hyd.B.p = 2200; },
+      lights: [B_PUMP],
+      memo: [{ t: '*F/CTL', c: 'a' }],
+      steps: [
+        MASTER,
+        N('.IF PRESS FLUCTUATES :', 'w'),
+        A('BLUE ELEC PUMP', 'OFF', B_PUMP, { clears: true, fx: function (s) { s.hyd.B.pump = 'off'; s.hyd.B.p = 0; }, why: 'A fluctuating pump is switched off before it damages the system.' }),
+        N('B SYS LO PR', 'a'),
+        Q('Why can the blue pump be tried again later on the approach?', 'Lower altitude means less risk of cavitation with low air pressure', ['The air pressure is restored by the RAT', 'The PTU refills the reservoir', 'The pump is reset by CLR'],
+          'The risk of cavitation rises with altitude, so after descending the system may recover. STATUS gives BLUE ELEC PUMP AUTO for the approach.')
+      ],
+      seq: [
+        { lines: [], memo: [{ t: '*F/CTL', c: 'a' }], sd: 'F/CTL',
+          text: 'Secondary failure *F/CTL: the SD shows the F/CTL page. Check what is left to fly the aircraft.', note: 'ECAM shows the F/CTL page for the secondary failure.' },
+        { lines: [], memo: [], sd: 'STS',
+          sts: { left: [['APPR PROC HYD LO PR', 'w'], ['-BLUE ELEC PUMP......AUTO', 'c'], ['.IF SYS NOT RECOVERED:', 'w'], ['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['SLATS SLOW', 'g'], ['CAT 3 SINGLE ONLY', 'g']],
+            inop: ['B HYD', 'SPLR 3', 'CAT 3 DUAL', 'B ELEC PUMP', 'STEEP APPR'] },
+          text: 'STATUS is shown. Review it with the other pilot.', note: 'Secondary failure reviewed. STATUS is shown.' }
+      ]
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD G ENG 1 PUMP LO PR (PTU OPERATIVE); the PTU INOPERATIVE version is not drilled
+    'hyd-g-pump': {
+      title: 'HYD G ENG 1 PUMP LO PR', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL360',
+      brief: 'FCOM: cruise at FL360. The green engine-driven pump loses pressure. The PTU is working and keeps green pressurised from yellow.',
+      learn: HYD_LEARN.concat(['The alert triggers when the pump outlet pressure is at or below 1750 PSI, and resets at 2200 PSI.']),
+      setup: function (s) { s.hyd.G.fail = true; s.hyd.ptuActive = true; },
+      lights: [G_PUMP],
+      memo: [{ t: 'HYD PTU', c: 'g' }],
+      steps: [
+        MASTER,
+        A('GREEN ENG 1 PUMP', 'OFF', G_PUMP, { clears: true, fx: function (s) { s.hyd.G.pump = 'off'; }, why: 'Protects the failed pump. The PTU keeps green pressurised.' }),
+        Q('With the PTU working, what happens to the green system?', 'It stays pressurised, powered from yellow', ['It is lost and the gear must be gravity extended', 'The RAT takes it over', 'The blue electric pump takes it over'],
+          'The PTU transfers power from yellow to green, so only the pump itself is lost (G ENG 1 PUMP on INOP SYS). If the PTU were also lost, green would be gone.')
+      ],
+      sts: { left: [], inop: ['G ENG 1 PUMP'] },
+      statusQ: Q('Why is the PTU not switched off here?', 'It is what keeps the green system pressurised', ['It would overheat with the pump off', 'It is needed to charge the accumulator', 'It must be off whenever a pump is off'],
+        'The PTU is a normal part of the recovery with a single pump loss. It is switched off only if a reservoir is low or overheated.')
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD G RSVR OVHT; STATUS/INOP lines still to come from the owner's screenshots
+    'hyd-g-ovht': {
+      title: 'HYD G RSVR OVHT', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL370',
+      brief: 'FCOM: cruise at FL370. The green reservoir fluid is too hot: 93 degrees C or more.',
+      learn: HYD_LEARN.concat(['The alert resets at 88 degrees C. If the overheat goes out, the engine pump can be switched on again for the approach.']),
+      setup: function (s) { s.hyd.G.fail = true; s.hyd.G.p = 0; },
+      lights: [G_PUMP, PTU],
+      memo: [{ t: '*WHEEL', c: 'a' }, { t: '*F/CTL', c: 'a' }],
+      steps: [
+        MASTER,
+        A('PTU', 'OFF', PTU, { clears: true, fx: ptuOff, why: 'The PTU would pass the heat and load to yellow.' }),
+        A('GREEN ENG 1 PUMP', 'OFF', G_PUMP, { clears: true, fx: function (s) { s.hyd.G.pump = 'off'; }, why: 'Stops the pump heating the fluid further.' }),
+        N('G ENG 1 PUMP LO PR', 'a'),
+        N('G SYS LO PR', 'a'),
+        Q('When may the green engine pump be used again?', 'On the approach, if the overheat indication has gone out', ['Never, for the rest of the flight', 'As soon as CLR is pressed', 'Only with the PTU on'],
+          'STATUS gives IF GREEN OVHT OUT: GREEN ENG 1 PUMP ON. If green is not recovered, the gear is extended by gravity.')
+      ],
+      seq: [
+        { lines: [], memo: [{ t: '*WHEEL', c: 'a' }, { t: '*F/CTL', c: 'a' }], sd: 'WHEEL',
+          text: 'Secondary failure *WHEEL: the SD shows the WHEEL page. Check what is left for stopping.', note: 'ECAM shows the WHEEL page for the secondary failure.' },
+        { lines: [], memo: [{ t: '*F/CTL', c: 'a' }], sd: 'F/CTL',
+          text: 'Secondary failure *F/CTL: the SD shows the F/CTL page. Check what is left to fly the aircraft.', note: 'ECAM shows the F/CTL page for the secondary failure.' },
+        { lines: [], memo: [], sd: 'STS',
+          sts: { left: [['APPR PROC HYD LO PR', 'w'], ['.IF GREEN OVHT OUT:', 'w'], ['-GREEN ENG 1 PUMP.....ON', 'c'], ['.IF HYD NOT RECOVERED:', 'w'], ['-L/G.........GRVTY EXTN', 'c'], ['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['SLATS/FLAPS SLOW', 'g'], ['CAT 3 SINGLE ONLY', 'g']],
+            inop: ['G HYD', 'SPLR 1+5', 'CAT 3 DUAL', 'N/W STRG', 'AUTO BRK', 'NORM BRK', 'L/G RETRACT', 'REVERSER 1', 'YAW DAMPER 1'] },
+          text: 'STATUS is shown. Review it with the other pilot.', note: 'Secondary failures reviewed. STATUS is shown.' }
+      ]
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD G RSVR LO AIR PR; STATUS/INOP lines still to come from the owner's screenshots
+    'hyd-g-air': {
+      title: 'HYD G RSVR LO AIR PR', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL370',
+      brief: 'FCOM: cruise at FL370. The air pressure in the green reservoir is low and the green pressure starts to fluctuate.',
+      learn: HYD_LEARN.concat(['Low reservoir air pressure risks cavitation in the pump, which is worse at altitude. After descending, the system may be restored by switching the engine pump on again.']),
+      setup: function (s) { s.hyd.G.p = 2200; },
+      lights: [G_PUMP, PTU],
+      memo: [{ t: '*WHEEL', c: 'a' }, { t: '*F/CTL', c: 'a' }],
+      steps: [
+        MASTER,
+        N('.IF PRESS FLUCTUATES :', 'w'),
+        A('PTU', 'OFF', PTU, { clears: true, fx: ptuOff, why: 'Stops the fluctuation being passed to yellow.' }),
+        A('GREEN ENG 1 PUMP', 'OFF', G_PUMP, { clears: true, fx: function (s) { s.hyd.G.pump = 'off'; s.hyd.G.p = 0; }, why: 'A fluctuating pump is switched off before it damages the system.' }),
+        N('G ENG 1 PUMP LO PR', 'a'),
+        N('G SYS LO PR', 'a'),
+        Q('What does STATUS ask once the aircraft is lower?', 'To switch the green engine pump on again, to try to recover green', ['To leave the pump off until landing', 'To extend the gear by gravity at once', 'To switch the PTU on'],
+          'Cavitation risk falls with altitude, so green may come back. If it does not, the gear is extended by gravity.')
+      ],
+      seq: [
+        { lines: [], memo: [{ t: '*WHEEL', c: 'a' }, { t: '*F/CTL', c: 'a' }], sd: 'WHEEL',
+          text: 'Secondary failure *WHEEL: the SD shows the WHEEL page. Check what is left for stopping.', note: 'ECAM shows the WHEEL page for the secondary failure.' },
+        { lines: [], memo: [{ t: '*F/CTL', c: 'a' }], sd: 'F/CTL',
+          text: 'Secondary failure *F/CTL: the SD shows the F/CTL page. Check what is left to fly the aircraft.', note: 'ECAM shows the F/CTL page for the secondary failure.' },
+        { lines: [], memo: [], sd: 'STS',
+          sts: { left: [['APPR PROC HYD LO PR', 'w'], ['-GREEN ENG 1 PUMP.....ON', 'c'], ['.IF HYD NOT RECOVERED:', 'w'], ['-L/G.........GRVTY EXTN', 'c'], ['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['ALTN Y BRK WITH A/SKID', 'g'], ['SLATS/FLAPS SLOW', 'g'], ['CAT 3 SINGLE ONLY', 'g']],
+            inop: ['G HYD', 'SPLR 1+5', 'CAT 3 DUAL', 'N/W STRG', 'AUTO BRK', 'NORM BRK', 'L/G RETRACT', 'REVERSER 1', 'YAW DAMPER 1'] },
+          text: 'STATUS is shown. Review it with the other pilot.', note: 'Secondary failures reviewed. STATUS is shown.' }
+      ]
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD Y ELEC PUMP LO PR OR OVHT; STATUS/INOP lines still to come from the owner's screenshots
+    'hyd-y-elec': {
+      title: 'HYD Y ELEC PUMP LO PR', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL360',
+      brief: 'FCOM: cruise at FL360. The yellow electric pump, in use as a back-up, loses pressure (or overheats).',
+      learn: HYD_LEARN.concat(['The yellow electric pump is normally off. The alert comes with the pump ON and neither the engine 2 pump nor the PTU able to pressurise yellow.']),
+      setup: function (s) { s.hyd.Y.p = 0; s.hyd.Y.elec = 'on'; },
+      lights: [Y_ELEC],
+      memo: [{ t: '*F/CTL', c: 'a' }],
+      steps: [
+        MASTER,
+        A('YELLOW ELEC PUMP', 'OFF', Y_ELEC, { sel: false, clears: true, fx: function (s) { s.hyd.Y.elec = 'off'; }, why: 'Protects the failed pump.' }),
+        N('Y SYS LO PR', 'a'),
+        N('-BRK Y ACCU PR..MONITOR'),
+        Q('Why is the brake yellow accumulator pressure monitored?', 'A pipe break could lose the system and the accumulator fluid together', ['The accumulator feeds the PTU', 'Yellow pressure is needed to extend the gear', 'It shows whether the pump can restart'],
+          'If the accumulator is lost too, only normal (green) braking is left. The parking brake must then not be used and the chocks must be in place before engine 1 is shut down.')
+      ],
+      seq: [
+        { lines: [], memo: [{ t: '*F/CTL', c: 'a' }], sd: 'F/CTL',
+          text: 'Secondary failure *F/CTL: the SD shows the F/CTL page. Check what is left to fly the aircraft.', note: 'ECAM shows the F/CTL page for the secondary failure.' },
+        { lines: [], memo: [], sd: 'STS',
+          sts: { left: [['APPR PROC HYD LO PR', 'w'], ['.IF YELLOW OVHT OUT:', 'w'], ['-YELLOW ENG 2 PUMP.....ON', 'c'], ['-PTU................AUTO', 'c'], ['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['FLAPS SLOW', 'g'], ['CAT 3 SINGLE ONLY', 'g']],
+            inop: ['Y HYD', 'SPLR 2+4', 'CAT 3 DUAL', 'REVERSER 2', 'Y ELEC PUMP', 'YAW DAMPER 2'] },
+          text: 'STATUS is shown. Review it with the other pilot.', note: 'Secondary failure reviewed. STATUS is shown.' }
+      ]
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD Y RSVR LO LVL; STATUS/INOP lines still to come from the owner's screenshots
+    'hyd-y-lvl': {
+      title: 'HYD Y RSVR LO LVL', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL360',
+      brief: 'FCOM: cruise at FL360. The yellow reservoir level falls below its limit: a leak in the yellow system.',
+      learn: HYD_LEARN.concat(['The alert comes when the yellow fluid quantity is below 3.5 litres. The PTU and both yellow pumps are switched off so they do not run dry.']),
+      setup: function (s) { var y = s.hyd.Y; y.rsvr = 'lo'; y.qty = 0.05; y.leak = true; y.p = 0; },
+      lights: [Y_PUMP, PTU],
+      memo: [{ t: '*F/CTL', c: 'a' }],
+      steps: [
+        MASTER,
+        A('PTU', 'OFF', PTU, { clears: true, fx: ptuOff, why: 'The PTU would run against an empty yellow system.' }),
+        A('YELLOW ENG 2 PUMP', 'OFF', Y_PUMP, { clears: true, fx: function (s) { s.hyd.Y.pump = 'off'; }, why: 'Stops the pump running dry.' }),
+        A('YELLOW ELEC PUMP', 'OFF', Y_ELEC, { sel: false, fx: function (s) { s.hyd.Y.elec = 'off'; }, why: 'The electric pump must not be used either: it is left off.' }),
+        N('-BRK Y ACCU PR..MONITOR'),
+        N('Y ENG 2 PUMP LO PR', 'a'),
+        N('Y SYS LO PR', 'a'),
+        Q('Why is the brake accumulator checked with a yellow leak?', 'A pipe break could lose the system and the accumulator fluid together', ['The accumulator drives the PTU', 'It is needed to lower the flaps', 'It powers the cargo door'],
+          'Watch the accumulator gauge for about 10 minutes. If it falls, only green normal braking is left: no parking brake, and chocks in place before engine 1 is shut down.')
+      ],
+      seq: [
+        { lines: [], memo: [{ t: '*F/CTL', c: 'a' }], sd: 'F/CTL',
+          text: 'Secondary failure *F/CTL: the SD shows the F/CTL page. Check what is left to fly the aircraft.', note: 'ECAM shows the F/CTL page for the secondary failure.' },
+        { lines: [], memo: [], sd: 'STS',
+          sts: { left: [['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['FLAPS SLOW', 'g'], ['CAT 3 SINGLE', 'g']],
+            inop: ['Y HYD', 'SPLR 2+4', 'CAT 3 DUAL', 'REVERSER 2', 'CARGO DOOR', 'YAW DAMPER 2'] },
+          text: 'STATUS is shown. Review it with the other pilot.', note: 'Secondary failure reviewed. STATUS is shown.' }
+      ]
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD Y RSVR OVHT; STATUS/INOP lines still to come from the owner's screenshots
+    'hyd-y-ovht': {
+      title: 'HYD Y RSVR OVHT', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL360',
+      brief: 'FCOM: cruise at FL360. The yellow reservoir fluid is too hot: 93 degrees C or more.',
+      learn: HYD_LEARN.concat(['The alert resets at 88 degrees C. If the overheat goes out, the engine 2 pump can be switched on again for the approach.']),
+      setup: function (s) { s.hyd.Y.fail = true; s.hyd.Y.p = 0; },
+      lights: [Y_PUMP, PTU],
+      memo: [{ t: '*F/CTL', c: 'a' }],
+      steps: [
+        MASTER,
+        A('PTU', 'OFF', PTU, { clears: true, fx: ptuOff, why: 'The PTU would pass the load to green while yellow is hot.' }),
+        A('YELLOW ENG 2 PUMP', 'OFF', Y_PUMP, { clears: true, fx: function (s) { s.hyd.Y.pump = 'off'; }, why: 'Stops the pump heating the fluid further.' }),
+        A('YELLOW ELEC PUMP', 'OFF', Y_ELEC, { sel: false, fx: function (s) { s.hyd.Y.elec = 'off'; }, why: 'The electric pump would heat the same fluid: it stays off.' }),
+        N('-BRK Y ACCU PR..MONITOR'),
+        N('Y ENG 2 PUMP LO PR', 'a'),
+        N('Y SYS LO PR', 'a'),
+        Q('What may be done on the approach if the overheat indication has gone out?', 'Switch the yellow engine 2 pump ON again', ['Switch the PTU to the test position', 'Use the hand pump', 'Nothing: yellow is lost for the flight'],
+          'STATUS gives IF YELLOW OVHT OUT: YELLOW ENG 2 PUMP ON. Otherwise yellow stays off and the landing distance procedure applies.')
+      ],
+      seq: [
+        { lines: [], memo: [{ t: '*F/CTL', c: 'a' }], sd: 'F/CTL',
+          text: 'Secondary failure *F/CTL: the SD shows the F/CTL page. Check what is left to fly the aircraft.', note: 'ECAM shows the F/CTL page for the secondary failure.' },
+        { lines: [], memo: [], sd: 'STS',
+          sts: { left: [['APPR PROC HYD LO PR', 'w'], ['.IF YELLOW OVHT OUT:', 'w'], ['-YELLOW ENG 2 PUMP.....ON', 'c'], ['.IF NOT RECOVERED:', 'w'], ['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['FLAPS SLOW', 'g'], ['CAT 3 SINGLE', 'g']],
+            inop: ['Y HYD', 'SPLR 2+4', 'CAT 3 DUAL', 'REVERSER 2', 'YAW DAMPER 2'] },
+          text: 'STATUS is shown. Review it with the other pilot.', note: 'Secondary failure reviewed. STATUS is shown.' }
+      ]
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD Y RSVR LO AIR PR; STATUS/INOP lines still to come from the owner's screenshots
+    'hyd-y-air': {
+      title: 'HYD Y RSVR LO AIR PR', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL360',
+      brief: 'FCOM: cruise at FL360. The air pressure in the yellow reservoir is low and the yellow pressure starts to fluctuate.',
+      learn: HYD_LEARN.concat(['Low reservoir air pressure risks cavitation, worse at altitude. After descending, the system may be restored by switching the engine 2 pump on again.']),
+      setup: function (s) { s.hyd.Y.p = 2200; },
+      lights: [Y_PUMP, PTU],
+      memo: [{ t: '*F/CTL', c: 'a' }],
+      steps: [
+        MASTER,
+        N('.IF PRESS FLUCTUATES :', 'w'),
+        A('PTU', 'OFF', PTU, { clears: true, fx: ptuOff, why: 'Stops the fluctuation being passed to green.' }),
+        A('YELLOW ENG 2 PUMP', 'OFF', Y_PUMP, { clears: true, fx: function (s) { s.hyd.Y.pump = 'off'; s.hyd.Y.p = 0; }, why: 'A fluctuating pump is switched off before it damages the system.' }),
+        A('YELLOW ELEC PUMP', 'OFF', Y_ELEC, { sel: false, fx: function (s) { s.hyd.Y.elec = 'off'; }, why: 'The electric pump would draw from the same reservoir: it stays off.' }),
+        N('-BRK Y ACCU PR..MONITOR'),
+        N('Y ENG 2 PUMP LO PR', 'a'),
+        N('Y SYS LO PR', 'a'),
+        Q('Why can the system be recovered later in the descent?', 'The lower the altitude, the less the risk of cavitation at low air pressure', ['The RAT refills the reservoir', 'The PTU restores the air pressure', 'The accumulator recharges the system'],
+          'STATUS gives YELLOW ENG 2 PUMP ON for the approach. If the system is not recovered, the landing distance procedure applies.')
+      ],
+      seq: [
+        { lines: [], memo: [{ t: '*F/CTL', c: 'a' }], sd: 'F/CTL',
+          text: 'Secondary failure *F/CTL: the SD shows the F/CTL page. Check what is left to fly the aircraft.', note: 'ECAM shows the F/CTL page for the secondary failure.' },
+        { lines: [], memo: [], sd: 'STS',
+          sts: { left: [['APPR PROC HYD LO PR', 'w'], ['-YELLOW ENG 2 PUMP.....ON', 'c'], ['.IF NOT RECOVERED:', 'w'], ['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['FLAPS SLOW', 'g'], ['CAT 3 SINGLE', 'g']],
+            inop: ['Y HYD', 'SPLR 2+4', 'CAT 3 DUAL', 'REVERSER 2', 'YAW DAMPER 2'] },
+          text: 'STATUS is shown. Review it with the other pilot.', note: 'Secondary failure reviewed. STATUS is shown.' }
+      ]
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD PTU FAULT; the FCOM lists only PTU INOP on STATUS
+    'hyd-ptu': {
+      title: 'HYD PTU FAULT', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL350',
+      brief: 'FCOM: cruise at FL350. The green reservoir is low and the PTU is running against the loss of pressure.',
+      learn: HYD_LEARN.concat(['In flight the alert comes when the PTU is in AUTO and cannot run because a green or yellow reservoir is low and that system is at low pressure.']),
+      setup: function (s) { var g = s.hyd.G; g.rsvr = 'lo'; g.qty = 0.2; },
+      lights: [PTU],
+      memo: [],
+      steps: [
+        MASTER,
+        N('.IF G OR Y RSVR LO LVL AND SYS LO PR :', 'w'),
+        A('PTU', 'OFF', PTU, { clears: true, fx: ptuOff, why: 'With a low reservoir the PTU would only take power from the other system and heat.' }),
+        Q('What does switching the PTU off protect?', 'The other system, which would be drawn down feeding a leaking one', ['The RAT', 'The blue electric pump', 'The accumulator charge'],
+          'The PTU moves power between green and yellow. With one of them losing fluid it does harm, so it is isolated.')
+      ],
+      sts: { left: [], inop: ['PTU'] },
+      statusQ: Q('What is shown as inoperative on STATUS?', 'The PTU only', ['The green hydraulic system', 'Both engine pumps', 'The blue system'],
+        'Only the PTU is lost: both pumps and all three systems remain.')
+    },
+
+    // Source: FCOM PRO-ABN-HYD (Nov 2021) HYD RAT FAULT (crew awareness, STATUS RAT INOP)
+    'hyd-rat': {
+      title: 'HYD RAT FAULT', sysWord: 'HYD', level: 2, sd: 'HYD', phase: 'Cruise · FL350',
+      brief: 'FCOM: cruise at FL350. The RAT is not fully stowed, or its pump is not available. Nothing is asked of the crew except to know the RAT cannot be relied on.',
+      learn: HYD_LEARN.concat(['The alert comes when the RAT is not fully stowed, pressure is present in its stowing actuator, or its pump is not available.']),
+      memo: [],
+      steps: [
+        MASTER,
+        Q('What does the FCOM ask the crew to do for this alert?', 'Crew awareness: there is no action', ['Press RAT MAN ON to test it', 'Switch the blue electric pump off', 'Switch the PTU off'],
+          'Only the loss of the RAT is shown on STATUS. Blue still has its electric pump; the RAT matters only if both main AC buses are lost.')
+      ],
+      sts: { left: [], inop: ['RAT'] },
+      statusQ: Q('When would the missing RAT matter most?', 'With both AC BUS 1 and 2 lost, when it would power blue and the emergency generator', ['With one engine out', 'During a normal landing', 'With the yellow system lost'],
+        'The RAT is the back-up for blue and for the emergency generator, which feeds AC ESS and DC ESS in ELEC EMER CONFIG.')
+    },
+
     // AUTO FLT: the E/WD lines and STATUS follow ReadECAM's slides (displays only; questions
     // and notes are our own). Where a STATUS picture could not be read, the drill says so. 0.7.86.
     'afl-fac1': {
@@ -797,6 +1103,281 @@
         'Only SEC 2 is left, and it drives spoiler 5. The speed brake function is lost (SPD BRK under INOP SYS).')
     }
   };
+
+  // FCOM-13 BEGIN (F/CTL part 1: drills added from FCOM PRO-ABN-F_CTL, Nov 2021)
+  var FLAPS_LVR = ['FLAPS', 'FLAPS', 1], GPWS_FLAP_MODE = ['GPWS', 'FLAP\nMODE', 1], GPWS_LDG_FLAP3 = ['GPWS', 'LDG\nFLAP 3', 1];
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL ALTN LAW; the cause is not part of the alert, so none is shown.
+  DRILLS['fctl-altn-law'] = {
+    title: 'F/CTL ALTN LAW', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Cruise · FL350',
+    brief: 'FCOM: The flight controls revert to alternate law. The protections are lost, the maximum speed is limited, and the landing will end in direct law.',
+    learn: ['Alternate law keeps the stick-to-surface link in pitch and roll but loses the protections (except the load factor limit): the pilot must watch speed and angle of attack himself.',
+      'The high-speed protection is gone, so the speed is held at 320 kt. With the gear down the controls change again, to direct law.'],
+    setup: function (s) { s.fctl.law = 'ALTN'; },
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      N('     (PROT LOST)', 'a'),
+      N('MAX SPEED.......320 KT'),
+      Q('Why is the maximum speed 320 kt in alternate law?', 'The high-speed protection is lost, so the crew keeps clear of overspeed', ['The slats cannot be used', 'The engines are limited to CL', 'The autopilot cannot go faster'],
+        'Without the protection the aircraft will not stop itself from going past VMO/MMO, so the limit is set well below it.'),
+      Q('In alternate law, which protection is still active?', 'The load factor (manoeuvre) limit', ['The angle of attack protection', 'The high-speed protection', 'The bank angle protection'],
+        'Only the manoeuvre protection remains; stall and overspeed are left to the crew, which is why a stall warning must be respected.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS',
+        sts: { left: [['MAX SPEED........320 KT', 'c'], ['APPR PROC:', 'w'], [' -FOR LDG.......USE FLAP 3', 'c'], [' -GPWS LDG FLAP 3.......ON', 'c'], [' -APPR SPD.......VREF+10', 'c'], [' -LDG DIST PROC......APPLY', 'c'],
+      ['WHEN L/G DN : DIRECT LAW', 'g'], ['ALTN LAW : PROT LOST', 'g']], inop: ['F/CTL PROT', 'STEEP APPR'] },
+        text: 'STATUS is shown. Review it with the other pilot.', note: 'STATUS is shown.',
+        task: T('STATUS: GPWS LDG FLAP 3 ON (overhead GPWS panel).', { ctl: GPWS_LDG_FLAP3, sel: true },
+      'With CONF 3 as the landing configuration, the GPWS must be told, or its "too low flaps" alert would sound.'),
+        q: Q('What happens when the landing gear is extended in alternate law?', 'The controls change to direct law in pitch and roll', ['The protections come back', 'The autothrust disengages', 'The flaps extend to FULL'],
+      'In direct law the sidestick moves the surfaces directly and there is no automatic trim, so the pilot trims by hand.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL DIRECT LAW
+  DRILLS['fctl-direct-law'] = {
+    title: 'F/CTL DIRECT LAW', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Approach · 3 000 ft',
+    brief: 'FCOM: The flight controls are in direct law: the sidestick moves the surfaces directly, the protections are lost and the pitch trim is manual.',
+    learn: ['In direct law the surface deflection follows the sidestick. The controls are powerful at speed, so inputs are small, and thrust changes are kept small.',
+      'Automatic trim is inoperative: the PFD shows USE MAN PITCH TRIM in amber and the pilot trims with the wheels.'],
+    setup: function (s) { s.fctl.law = 'DIRECT'; },
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      N('     (PROT LOST)', 'a'),
+      N('MAX SPEED.......320/.77'),
+      N('MAN PITCH TRIM......USE'),
+      N('MANEUVER WITH CARE'),
+      N('USE SPD BRK WITH CARE'),
+      Q('Why is MAN PITCH TRIM required?', 'Automatic trim does not work in direct law', ['The stabilizer is jammed', 'The ELACs are being reset', 'The autopilot trims for the crew'],
+        'Pitch trim is by hand: the pilot trims to keep the sidestick near neutral, and uses the PFD message as a reminder.'),
+      Q('Why use the speed brakes with care at high Mach?', 'They can cause too strong a nose-up change', ['They need the green system', 'They lock the elevators', 'They disarm the ground spoilers'],
+        'The sidestick commands in direct law are powerful and the speed brakes add a pitch change, so both are applied gently.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS',
+        sts: { left: [['MAX SPEED........320/.77', 'c'], ['MANEUVER WITH CARE', 'c'], ['USE SPD BRK WITH CARE', 'c'], ['APPR PROC:', 'w'], [' -FOR LDG.......USE FLAPS 3', 'c'], [' -GPWS LDG FLAP 3.......ON', 'c'],
+      [' -MAN PITCH TRIM.......USE', 'c'], [' -APPR SPD.......VREF+10', 'c'], [' -LDG DIST PROC......APPLY', 'c'], ['DIRECT LAW', 'g']], inop: ['F/CTL PROT', 'STEEP APPR'] },
+        text: 'STATUS is shown. Review it with the other pilot.', note: 'STATUS is shown.',
+        task: T('STATUS: GPWS LDG FLAP 3 ON (overhead GPWS panel).', { ctl: GPWS_LDG_FLAP3, sel: true },
+      'The landing is made in CONF 3, so the GPWS flap-3 mode is selected to avoid a "too low flaps" alert.'),
+        q: Q('Which approach speed does STATUS give?', 'VREF + 10', ['VREF + 5', 'VREF + 25', 'VREF only'],
+      'The extra 10 kt gives margin with the protections lost and the flaps at 3.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL AIL SERVO FAULT (crew awareness); the FCOM shows no STATUS lines
+  DRILLS['fctl-ail-servo'] = {
+    title: 'F/CTL AIL SERVO FAULT', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Cruise · FL350',
+    brief: 'FCOM: One servojack of an aileron, or an ELAC 1 rudder pedal transducer, is lost. The crew only has to be aware of it.',
+    learn: ['Each aileron has two servojacks. Losing one leaves the aileron working on the other.',
+      'The same alert also covers the loss of one or both rudder pedal transducers of ELAC 1.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      Q('What does the alert mean?', 'One servojack of an aileron is lost, or an ELAC 1 pedal transducer', ['An aileron is jammed in neutral', 'ELAC 1 has failed completely', 'Both ailerons have lost their hydraulics'],
+        'The crew just takes note: the other servojack still moves the aileron.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL ELAC 1(2) PITCH FAULT, one computer (crew awareness); STATUS/INOP lines still to come from the owner's screenshots
+  DRILLS['fctl-elac1-pitch'] = {
+    title: 'F/CTL ELAC 1 PITCH FAULT', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Cruise · FL350',
+    brief: 'FCOM: The pitch channel of ELAC 1 fails. ELAC 2 still gives pitch control and the crew has no action.',
+    learn: ['Each ELAC has a pitch channel and a roll channel. Losing the pitch channel of one ELAC leaves the other ELAC to control the elevators and stabilizer.',
+      'The aircraft stays in normal law.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      Q('With one ELAC pitch channel lost, which law applies?', 'Normal law, using the other ELAC', ['Alternate law', 'Direct law', 'Mechanical back-up'],
+        'The second ELAC provides the pitch normal law. Only when both pitch channels are lost does the aircraft go to alternate law.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL ELAC 1(2) PITCH FAULT, both computers; STATUS/INOP lines (layout unclear in the FCOM text) still to come from the owner's screenshots
+  DRILLS['fctl-elac12-pitch'] = {
+    title: 'F/CTL ELAC 1 PITCH FAULT', name: 'F/CTL ELAC 1+2 PITCH FAULT', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Cruise · FL350',
+    brief: 'FCOM: The pitch channels of both ELACs fail. Pitch normal law is lost and the aircraft goes to alternate law.',
+    learn: ['With both pitch channels lost, the SECs take over the pitch control in alternate law.',
+      'The protections are lost, so the speed is limited to 320 kt.'],
+    setup: function (s) { s.fctl.elac = ['fault', 'fault']; s.fctl.law = 'ALTN'; },
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      N('ELAC 2 PITCH FAULT', 'a', { alert: true }),
+      Q('What replaces pitch normal law when both ELAC pitch channels are lost?', 'Alternate law, with the SECs controlling pitch', ['Direct law at once', 'Normal law from the FACs', 'A reset of the SECs'],
+        'The ELAC pitch normal law is lost and the alert refers the crew to F/CTL ALTN LAW.')
+    ],
+    seq: [
+      { lines: [N('F/CTL ALTN LAW', 'a', { word: 'F/CTL', boxed: true }), N('     (PROT LOST)', 'a'), N('MAX SPEED........320 KT')], memo: [], sd: 'F/CTL',
+        text: 'F/CTL ALTN LAW follows the pitch faults: note the protections lost and the maximum speed.', note: 'The next alert is F/CTL ALTN LAW.',
+        q: Q('Why is the maximum speed 320 kt?', 'The high-speed protection is lost with alternate law', ['The slats are inoperative', 'The ELACs are overheating', 'The autothrust is locked'],
+          'Without the protection the crew has to stay clear of overspeed by keeping the speed low.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL ELEV SERVO FAULT (crew awareness); the placement of the two CAT 3 lines is read from the FCOM page layout
+  DRILLS['fctl-elev-servo'] = {
+    title: 'F/CTL ELEV SERVO FAULT', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Cruise · FL350',
+    brief: 'FCOM: One servojack of one elevator is lost. The crew has no action but must not use the speed brakes above VMO/MMO.',
+    learn: ['Each elevator has two servojacks, so one servojack lost leaves the elevator working.',
+      'Do not use the speed brakes above 350 kt / M 0.82: the extra pitch effect is not wanted with an elevator servo lost.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      Q('Which speed brake limit does the FCOM give after an elevator servojack is lost?', 'None above 350 kt / M 0.82', ['None at all', 'None below 250 kt', 'Only at idle thrust'],
+        'The limit equals VMO/MMO: the speed brakes are not used above the normal limit speed.')
+    ],
+    sts: { left: [['CAT 3 SINGLE ONLY', 'g']], inop: ['CAT 3 DUAL'] },
+    statusQ: Q('Which autoland capability stays after this failure?', 'CAT 3 single', ['CAT 3 dual', 'None at all', 'CAT 2 only'],
+      'The lost servojack takes away the redundancy needed for CAT 3 dual, but a single-channel autoland can still be made.')
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL FCDC 1(2) FAULT (crew awareness)
+  DRILLS['fctl-fcdc1'] = {
+    title: 'F/CTL FCDC 1 FAULT', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Cruise · FL350',
+    brief: 'FCOM: FCDC 1 fails. FCDC 2 keeps sending flight control data to the ECAM and the crew only needs to be aware.',
+    learn: ['The two FCDCs (Flight Control Data Concentrators) collect data from the ELACs and SECs and send it to the ECAM and the other systems.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      Q('What is the effect of losing one FCDC?', 'None on the controls: the other FCDC supplies the data', ['The controls go to alternate law', 'The F/CTL page is lost', 'The ELACs are lost'],
+        'The FCDCs concentrate and send data, they do not control the surfaces, and two of them back each other up.')
+    ],
+    sts: { left: [], inop: ['FCDC 1'] },
+    statusQ: Q('What does the STATUS show for this failure?', 'FCDC 1 under INOP SYS', ['MAX SPEED 320 KT', 'LDG DIST PROC APPLY', 'ALTN LAW: PROT LOST'],
+      'Nothing else is lost.')
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL FCDC 1+2 FAULT
+  DRILLS['fctl-fcdc12'] = {
+    title: 'F/CTL FCDC 1+2 FAULT', sysWord: 'F/CTL', level: 2, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: Both FCDCs fail. The flight control data on the ECAM is lost, and the control laws stay normal. The crew monitors the overhead FLT CTL panel.',
+    learn: ['With both FCDCs lost there are no F/CTL warnings on the ECAM and the F/CTL page is lost.',
+      'The bank and pitch limits and the alpha speeds are no longer shown on the PFD. The stall warning may come as in alternate or direct law.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      N('MONITOR F/CTL OVHD PNL'),
+      Q('With both FCDCs lost, where does the crew look for flight control faults?', 'On the overhead FLT CTL panel', ['On the F/CTL page', 'On the PFD', 'On the ECAM control panel'],
+        'The ECAM no longer gets the F/CTL warnings, so the FAULT lights on the overhead are the only warning.')
+    ],
+    sts: { left: [], inop: ['F/CTL INDICATIONS LOST', 'FCDC 1+2', 'STEEP APPR'] },
+    statusQ: Q('Which control law is active after FCDC 1+2 FAULT?', 'Normal law', ['Alternate law', 'Direct law', 'Mechanical back-up'],
+      'Only the indications are lost. The ELACs and SECs still control the surfaces.')
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL FLAP ATTACH SENSOR (crew awareness)
+  DRILLS['fctl-flap-attach'] = {
+    title: 'F/CTL FLAP ATTACH SENSOR', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Cruise · FL350',
+    brief: 'FCOM: The sensor that detects a flap attachment failure is lost. The crew only has to be aware.',
+    learn: ['The flap attachment sensors detect a broken flap link. With one lost, that detection is no longer available for that flap.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      Q('What has been lost?', 'The detection of a flap attachment failure', ['The flap motor', 'The flap lever signal', 'The slat position signal'],
+        'The flaps are not affected; the system that would warn of a broken attachment is.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL FLAPS FAULT, flaps not locked (recycle fails); STATUS/INOP from the FCOM, colours and order to be checked against the owner's screenshots
+  DRILLS['fctl-flaps-fault'] = {
+    title: 'F/CTL FLAPS FAULT', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Approach · flaps 1',
+    brief: 'FCOM: Both flap channels fail while the flaps are extended. The lever is recycled, and when that fails the landing is made with the flaps as they are.',
+    learn: ['The flap channels are in the two SFCCs. Losing both, the flaps cannot be moved by the lever.',
+      'With both channels lost the autopilot, autothrust and flight directors are lost, and each engine is limited to idle for the approach.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      A('FLAPS LEVER', 'RECYCLE', FLAPS_LVR, { move: true, sel: false, hint: 'Pedestal: flaps lever back to the previous position and then to the wanted one.',
+        why: 'The lever is moved back and then forward again to see if the flaps respond. They do not.' }),
+      N('.IF UNSUCCESSFUL :', 'w'),
+      N(' -LDG WITH FLAPS JAMMED (QRH)'),
+      N('FUEL CONSUMPT INCRSD', 'c'),
+      N('FMS PRED UNRELIABLE', 'c'),
+      Q('Why is the flaps lever recycled?', 'To see if the flaps will answer a new selection', ['To reset the ELACs', 'To retract the slats', 'To free the wing tip brakes'],
+        'A new selection may restart the flap movement. If it does not, the QRH landing with flaps jammed applies.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS',
+        sts: { left: [['APPR PROC:', 'w'], [' -FOR LDG.......USE FLAP 3', 'c'], [' -GPWS FLAP MODE.......OFF', 'c'], [' -APPR SPD.......REFER TO QRH', 'c'], [' -LDG DIST PROC......APPLY', 'c'],
+      ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['ENG 1 APPR IDLE ONLY', 'g'], ['ENG 2 APPR IDLE ONLY', 'g']], inop: ['FLAPS', 'AP 1+2', 'A/THR', 'CAT 2', 'GLS AUTOLAND', 'STEEP APPR'] },
+        text: 'STATUS is shown. Review it with the other pilot.', note: 'STATUS is shown.',
+        task: T('STATUS: GPWS FLAP MODE OFF (overhead GPWS panel).', { ctl: GPWS_FLAP_MODE, sel: true },
+      'With the flaps below position 3 the GPWS would give a "too low flaps" alert, so its flap mode is switched off.'),
+        q: Q('What else is lost when both flap channels fault?', 'The autopilot, autothrust and both flight directors', ['The ailerons', 'The speed brakes', 'The nose wheel steering'],
+      'The two channels together feed the flight guidance, so the approach is flown by hand with manual thrust.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL FLAP LVR NOT ZERO (crew awareness)
+  DRILLS['fctl-flap-lvr'] = {
+    title: 'F/CTL FLAP LVR NOT ZERO', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Climb · FL230',
+    brief: 'FCOM: The flap lever is not at zero above 22 000 ft. The crew has to be aware of it.',
+    learn: ['Above 22 000 ft the flap lever should be at 0. The alert reminds the crew that it is still out of the 0 detent.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      Q('When does this alert come up?', 'When the flap lever is not at 0 above 22 000 ft', ['When the flaps jam', 'When VFE is exceeded', 'When the slats are retracted'],
+        'It depends only on the lever position and the altitude.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL FLAP SYS 1(2) FAULT, SYS 1 case
+  DRILLS['fctl-flap-sys1'] = {
+    title: 'F/CTL FLAP SYS 1 FAULT', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Approach · flaps 1',
+    brief: 'FCOM: The flap channel of SFCC 1 fails. The flaps still work, more slowly, and the GPWS no longer gets the flap position.',
+    learn: ['One flap channel lost: the other SFCC drives the flaps at half speed.',
+      'With FLAP SYS 1 lost, the flap position signal to the GPWS is lost, so the GPWS flap mode is switched off.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      Q('What does one SFCC flap channel lost do to the flaps?', 'They still extend but more slowly', ['They are locked', 'They go to FULL', 'They retract at once'],
+        'FLAPS SLOW on STATUS reminds the crew of this.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS',
+        sts: { left: [['APPR PROC:', 'w'], [' -GPWS FLAP MODE.......OFF', 'c'], ['ENG 1 APPR IDLE ONLY', 'g'], ['FLAPS SLOW', 'g']], inop: [] },
+        text: 'STATUS is shown. Review it with the other pilot.', note: 'STATUS is shown.',
+        task: T('STATUS: GPWS FLAP MODE OFF (overhead GPWS panel).', { ctl: GPWS_FLAP_MODE, sel: true },
+      'The GPWS no longer receives the flap position, so its flap mode is switched off.'),
+        q: Q('Why is GPWS FLAP MODE set to OFF?', 'The flap position signal to the GPWS is lost', ['The flaps are locked', 'The slats are jammed', 'The GPWS is failed'],
+      'Without the signal the GPWS would give a false "too low flaps" alert.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL GND SPLR 5 FAULT (crew awareness)
+  DRILLS['fctl-gnd-splr5'] = {
+    title: 'F/CTL GND SPLR 5 FAULT', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Approach · 3 000 ft',
+    brief: 'FCOM: The ground spoiler function of SEC 2 is lost, so spoiler 5 will not deploy on the ground.',
+    learn: ['Spoiler 5 on each wing is driven by SEC 2. The ground spoiler function of it is lost, so one pair fewer will help to stop the aircraft.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      Q('Which computer drives spoiler 5?', 'SEC 2', ['SEC 1', 'SEC 3', 'ELAC 2'],
+        'SEC 1 drives spoilers 3 and 4, SEC 3 spoilers 1 and 2.')
+    ],
+    sts: { left: [['LDG DIST PROC......APPLY', 'c']], inop: ['GND SPLR 5'] },
+    statusQ: Q('Why does STATUS ask for LDG DIST PROC?', 'Fewer ground spoilers mean a longer landing roll', ['The autobrake is lost', 'The reversers are lost', 'The flaps are slow'],
+      'Each spoiler pair adds drag and puts weight on the wheels.')
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL GND SPLR 1+2 / 3+4 FAULT, 1+2 case. GND SPLR FAULT not built: the FCOM gives only "GND SPLR (affected)" for its INOP list
+  DRILLS['fctl-gnd-splr12'] = {
+    title: 'F/CTL GND SPLR 1+2 FAULT', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Approach · 3 000 ft',
+    brief: 'FCOM: The ground spoiler function of SEC 3 is lost, so spoilers 1 and 2 will not deploy on the ground.',
+    learn: ['Spoilers 1 and 2 are driven by SEC 3 (3 and 4 by SEC 1). Their ground spoiler function is lost, so the landing distance increases.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      Q('Which computer loses its ground spoiler function in GND SPLR 1+2 FAULT?', 'SEC 3', ['SEC 1', 'SEC 2', 'ELAC 1'],
+        'In the 3+4 alert it is SEC 1.')
+    ],
+    sts: { left: [['LDG DIST PROC......APPLY', 'c']], inop: ['GND SPLR 1+2'] },
+    statusQ: Q('What does the crew do for the landing?', 'Apply the landing distance procedure', ['Use CONF 3', 'Disarm the autobrake', 'Select the speed brake at touchdown'],
+      'With fewer ground spoilers the stopping distance is longer.')
+  };
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL GND SPLR NOT ARMED (crew awareness)
+  DRILLS['fctl-gnd-splr-not-armed'] = {
+    title: 'F/CTL GND SPLR NOT ARMED', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Approach · 1 500 ft',
+    brief: 'FCOM: The ground spoilers are not armed before landing. The crew has to be aware.',
+    learn: ['Ground spoilers are armed with the speed brake lever on the pedestal (ARM) before landing, so they extend when both main wheels touch down.'],
+    lights: [],
+    memo: [],
+    steps: [MASTER,
+      Q('When does GND SPLR NOT ARMED come up?', 'When the ground spoilers are not armed before landing', ['When the speed brakes are out', 'When the reversers are not armed', 'When the autobrake is off'],
+        'The alert comes on the approach, so there is time to arm them.')
+    ]
+  };
+  // FCOM-13 END
   // DRAFT DRILLS INSERT HERE: drafts written from general knowledge (not checked against the FCOM), one block each between DRAFT BEGIN and DRAFT END markers
   // DRAFT BEGIN brakes-released
   DRILLS['brakes-released'] = {
@@ -1252,58 +1833,51 @@
   };
   // DRAFT END overweight-landing
   // DRAFT BEGIN emer-landing-all-eng-failure
+  // Source: FCOM PRO-ABN-ENG (Nov 2021) ENG ALL ENGINES FAILURE (ECAM) and [QRH] ALL ENG FAIL, "relight cannot be attempted" and "forced landing anticipated"; the SD pages are not in the FCOM text
   var EMER_LANDING_ALL_ENG_FAILURE_M1 = ['ENGPED', 'ENG MASTER 1', 1], EMER_LANDING_ALL_ENG_FAILURE_M2 = ['ENGPED', 'ENG MASTER 2', 1];
-  var EMER_LANDING_ALL_ENG_FAILURE_EXIT = ['LOWER', 'EMER EXIT LT', 1];
-  var EMER_LANDING_ALL_ENG_FAILURE_GEAR = ['LGLEVER', 'Landing gear lever', 1];
+  var EMER_LANDING_ALL_ENG_FAILURE_GEAR = ['LGLEVER', 'Landing gear lever', 1], EMER_LANDING_ALL_ENG_FAILURE_EMER = ['EMERELEC', 'MAN ON', 1];
+  var EMER_LANDING_ALL_ENG_FAILURE_RAM = ['AIR', 'RAM AIR', 1], EMER_LANDING_ALL_ENG_FAILURE_ABLEED = ['AIR', 'APU\nBLEED', 1];
   DRILLS['emer-landing-all-eng-failure'] = {
-    title: 'ENG ALL ENGINES FAILURE', name: 'EMER LANDING ALL ENG FAILURE', sysWord: 'ENG', level: 3, sd: 'ENG', phase: 'Cruise · FL350',
-    brief: 'DRAFT (not checked against the FCOM): both engines have flamed out in cruise. First the relight attempts at the right speed, with the APU started; when nothing relights, the crew prepares an emergency landing.',
-    learn: ['With both engines out, speed matters: flying at the optimum relight speed keeps the cores windmilling fast enough for a relight, and a windmill relight is possible at altitude.',
-      'Thrust levers go to idle and the mode selector to IGN first. Each relight try starts with both masters OFF for about 30 s, to clear unburnt fuel, then both ON.',
-      'Below about FL200 a starter-assisted relight is possible, one engine at a time, with bleed from the APU (so the APU is started early).',
-      'If no engine relights, the aircraft is glided to a landing: prepare the cabin, put the gear down at the right moment and be ready to evacuate.'],
-    setup: function (s) { s.eng.forEach(function (e) { e.running = false; e.n1 = 14; e.n2 = 22; e.egt = 280; e.ff = 0; }); },
-    lights: [],
-    memo: [{ t: 'LAND ASAP', c: 'r' }],
+    title: 'ENG ALL ENGINES FAILURE', name: 'EMER LANDING ALL ENG FAILURE', sysWord: 'ENG', level: 3, sd: 'ENG', phase: 'Cruise · FL240',
+    brief: 'FCOM: both engines are out and the fuel check shows that a relight cannot be attempted. After the ECAM actions the crew flies the QRH forced-landing branch: glide at green dot, prepare the cabin, gear by gravity at CONF 2, then shut down at touchdown.',
+    learn: ['"Relight cannot be attempted" covers no fuel left and engine damage. The aircraft is then a glider: green dot speed gives the longest glide, about 2.5 NM for each 1000 ft.',
+      'Below 10 000 ft the cabin and cockpit are prepared, and RAM AIR is switched on so the aircraft depressurises fully and gets fresh air.',
+      'For a forced landing the GPWS SYS and TERR are switched off to avoid nuisance warnings, and the approach is flown in CONF 2 at VAPP. The gear goes down by the gravity handcrank only then, because the flight controls revert to direct law when the gear extends.',
+      'At touchdown the engine masters and the APU master go OFF; once stopped, the parking brake is set and the fire pushbuttons and agents are used before an evacuation.'],
+    setup: function (s) { s.eng.forEach(function (e) { e.running = false; e.n1 = 14; e.n2 = 22; e.egt = 280; e.ff = 0; }); s.elec.ac = [false, false]; s.elec.rat = true; s.fctl.law = 'ALTN'; },
+    lights: [GEN1, GEN2],
+    memo: [{ t: 'LAND ASAP', c: 'r' }, { t: 'RAT OUT', c: 'g' }, { t: 'EMER GEN', c: 'g' }],
     steps: [
       MASTER,
-      N('OPT RELIGHT SPD......300KT'),
-      A('THR LEVERS', 'IDLE', [THR1, THR2], { pos: 'IDLE', hint: 'Pedestal, thrust levers: both to IDLE.', why: 'Idle gives a stable relight and avoids a surge or stall when the engine catches.' }),
-      A('ENG MODE SEL', 'IGN', ENG_MODE, { pos: 'IGN', hint: 'Pedestal: ENG MODE selector to IGN/START.', why: 'Both igniters are on for the relight.' }),
-      Q('Why are the thrust levers brought to idle before the relight?', 'So the engine that relights settles at a stable idle instead of surging', ['To shed electrical load', 'To open the fuel valves', 'To shut the bleed valves'],
-        'A relighting engine with the lever left at a high setting is pushed towards stall; idle is the safe starting point.'),
-      A('ENG MASTER 1+2', 'OFF THEN ON', [EMER_LANDING_ALL_ENG_FAILURE_M1, EMER_LANDING_ALL_ENG_FAILURE_M2], { reset: true, sel: false, hint: 'Pedestal: both ENG MASTER levers OFF for about 30 s, then both ON.',
-        why: 'The OFF period ventilates the engines; both can be tried together in a windmill relight.' }),
-      N('MONITOR EGT, N2'),
-      Q('The masters go OFF for about 30 s before each relight try. What is that for?', 'It clears unburnt fuel from the combustion chambers', ['It cools the starter', 'It resets the thrust levers', 'It recharges the batteries'],
-        'Skipping it risks a stall, an EGT overlimit or a tailpipe fire. A good relight can take up to about two minutes to show.'),
-      N('.IF NO RELIGHT :', 'w'),
-      A('APU (IF AVAIL)', 'START', [APU_MASTER, APU_START], { hint: 'Overhead APU panel: MASTER SW ON, then START.', why: 'APU bleed and power are needed for a starter-assisted relight below about FL200.' }),
-      Q('Below about FL200, how many engines can be started with the starter at a time?', 'One', ['Both together', 'None: starter use is not allowed', 'Only the one with the stronger N2'],
-        'APU bleed cannot turn two engines at once. Try one, and if nothing happens within about 30 s, masters OFF and begin again.'),
-      N('.IF NO ENG RELIGHT :', 'w'),
-      N('-ATC..................NOTIFY'),
-      N('-XPDR 7700...........SET'),
-      N('-EMER LDG (PA).....ANNOUNCE'),
-      N('-SEAT BELTS..........ON'),
-      A('EMER EXIT LT', 'ON', EMER_LANDING_ALL_ENG_FAILURE_EXIT, { pos: 'ON', hint: 'Overhead signs panel: EMER EXIT LT ON.', why: 'The exit lights are forced on in case the power is lost.' }),
-      N('-SPD.................GREEN DOT'),
-      N('.WHEN LDG ASSURED :', 'w'),
-      A('L/G', 'DN', EMER_LANDING_ALL_ENG_FAILURE_GEAR, { pos: 'DOWN', hint: 'Main panel: landing gear lever DOWN.', why: 'The gear goes down only once the landing is certain, so the glide range is not spent early.' }),
-      Q('Why is the gear lowered only when the landing is assured?', 'The drag of the gear shortens the glide', ['The gear needs the engines running', 'It would trip the APU', 'The speed brakes cannot work with it down'],
-        'Without engine thrust the glide is all the aircraft has; extend the gear late, once the field is made.'),
-      A('ENG MASTER 1+2', 'OFF', [EMER_LANDING_ALL_ENG_FAILURE_M1, EMER_LANDING_ALL_ENG_FAILURE_M2], { pos: 'OFF', hint: 'Pedestal: both ENG MASTER levers OFF.', why: 'Fuel is cut before touchdown in case of a fire.' }),
-      N('.IF EVACUATION REQUIRED :', 'w'),
-      Q('Who decides whether the aircraft is evacuated after the forced landing?', 'The captain', ['The first officer alone', 'The senior cabin crew member', 'The ground crew'],
-        'The captain orders the evacuation, after the engines are shut down and the situation outside is assessed.'),
-      T('Lift the guard and press EVAC COMMAND on the overhead panel.', { ctl: ['EVAC', 'COMMAND', 1], sel: true },
-        'The evacuation alert sounds in the cabin. Make the PA call too: "Evacuate".'),
-      Q('After EVAC COMMAND, what else must the captain do?', 'Make a PA announcement to evacuate', ['Nothing, the horn is enough', 'Switch the seat belt signs on', 'Call the ground crew for steps'],
-        'The alarm alone can be mistaken for a smoke alarm: the PA call tells the passengers to leave.')
+      A('EMER ELEC PWR MAN ON', 'PRESS', EMER_LANDING_ALL_ENG_FAILURE_EMER, { press: true, hint: 'Overhead EMER ELEC PWR panel: MAN ON is guarded, lift the guard and press it.', why: 'It makes sure the RAT comes out and the emergency generator is connected.' }),
+      N('OPT RELIGHT SPD....280/.77'),
+      A('APU (BELOW FL 250)', 'START', [APU_MASTER, APU_START], { hint: 'Overhead APU panel: MASTER SW ON, then START.', why: 'The APU gives power and bleed air.' }),
+      A('THR LEVERS', 'IDLE', [THR1, THR2], { pos: 'IDLE', hint: 'Pedestal, thrust levers: both back to IDLE.', why: 'Idle is the safe starting point for a relight, and the engines produce no thrust anyway.' }),
+      A('FAC 1', 'OFF THEN ON', FAC1, { reset: true, sel: false, hint: 'Overhead FLT CTL panel: FAC 1 OFF, then ON again.', why: 'It restores the characteristic speeds on the PFD and the rudder trim.' }),
+      N('GLDG DIST: 2NM/1000FT'),
+      N('DIVERSION.....INITIATE'),
+      N('ALL ENG FAIL PROC....APPLY'),
+      Q('What is checked first in the paper procedure, to decide between relight and forced landing?', 'The fuel quantity', ['The oil temperature', 'The RAT speed', 'The cabin altitude'],
+        'With no fuel, or with engine damage, a relight is pointless and the crew goes straight to the glide and the forced landing.'),
+      T('QRH, below 10 000 ft: switch RAM AIR ON (overhead AIR COND panel).', { ctl: EMER_LANDING_ALL_ENG_FAILURE_RAM, sel: true },
+        'It depressurises the aircraft fully and gives fresh air: there is cabin and cockpit ventilation only when the differential pressure is below 1 psi.'),
+      T('Forced landing: GPWS SYS OFF (overhead GPWS panel).', { ctl: GPWS_SYS, sel: true }, 'It avoids nuisance warnings during the glide and landing.'),
+      T('Forced landing: GPWS TERR OFF (overhead GPWS panel).', { ctl: GPWS_TERR, sel: true }, 'Same reason: the terrain warnings would be false alerts here.'),
+      Q('Why is the gear extended only in CONF 2 and at VAPP?', 'The flight controls go to direct law at gear extension, so the aircraft must already be trimmed for the approach', ['The gear needs hydraulic pressure from the engines', 'The flaps cannot move with the gear down', 'The speed brakes would retract'],
+        'The gear is lowered with the gravity handcrank, and the pitch trim is no longer available afterwards: that is why speed and configuration are settled first.'),
+      T('When the gear is down and locked: L/G lever DOWN (main panel).', { ctl: EMER_LANDING_ALL_ENG_FAILURE_GEAR, pos: 'DOWN' }, 'The lever is selected after the gravity extension, as the QRH shows.'),
+      T('At touchdown: ENG MASTER 1 OFF.', { ctl: EMER_LANDING_ALL_ENG_FAILURE_M1, pos: 'OFF' }, 'Fuel is cut in case of fire.'),
+      T('At touchdown: ENG MASTER 2 OFF.', { ctl: EMER_LANDING_ALL_ENG_FAILURE_M2, pos: 'OFF' }, 'Same for engine 2.'),
+      T('At touchdown: APU MASTER SW OFF.', { ctl: APU_MASTER, sel: false }, 'The APU is shut down too.'),
+      T('When stopped: set the PARKING BRK ON (pedestal).', { ctl: PARK_BRK, pos: 'ON' }, 'Brakes are on accumulator only in this case: the parking brake holds the aircraft.'),
+      T('If evacuation is required: lift the guard and press EVAC COMMAND (overhead EVAC panel).', { ctl: ['EVAC', 'COMMAND', 1], sel: true }, 'Make a short, precise announcement to order the evacuation as well.')
     ],
-    sts: { left: [['LDG DIST PROC......APPLY', 'c'], ['L/G.........GRVTY EXTN', 'c']], inop: ['ENG 1+2 GEN', 'ENG 1+2 BLEED', 'REVERSERS'] },
-    statusQ: Q('Where does the electrical power come from with both engines out and no APU?', 'The RAT-driven emergency generator and the batteries', ['The standby generator', 'The IDGs spinning on their own', 'Ground power'],
-      'The RAT drives the emergency generator, which feeds the essential buses until landing, with the batteries behind it.')
+    sts: { left: [['MIN RAT SPEED.....140 KT', 'c'], ['MAX SPEED.......320/.77', 'c'], ['MAX BRK PR.......1000 PSI', 'c'], ['MANEUVER WITH CARE', 'c'], ['FUEL GRVTY FEED', 'c'], ['AVOID NEGATIVE G FACTOR', 'c'], ['', 'c'],
+      [' -FOR LDG.....USE FLAP 2', 'c'], [' .WHEN CONF 2 AND VAPP:', 'w'], [' -L/G GRVTY EXTN....AS RQRD', 'c'], ['', 'c'],
+      ['ALTN LAW : PROT LOST', 'g'], ['WHEN L/G DN : DIRECT LAW', 'g'], ['BRK Y ACCU PR ONLY', 'g'], ['SLATS SLOW', 'g'], ['FLS LIMITED TO F-APP + RAW', 'g']],
+      inop: ['G+Y HYD', 'R AIL', 'IR 2+3', 'ELAC 2', 'YAW DAMPER', 'A/THR', 'F/CTL PROT', 'REVERSER 1+2', 'RA 1+2', 'SEC 2+3', 'A/CALL OUT', 'FUEL PUMPS', 'STABILIZER', 'ADR 2+3', 'SPLR 1+2+4+5', 'FLAPS', 'AP 1+2', 'ANTI SKID', 'N/W STEER', 'L/G RETRACT', 'AUTO BRK', 'CAB PR 1+2', 'CAT 2', 'PACK 1+2'] },
+    statusQ: Q('How many full brake applications does the crew have for the landing?', 'Seven, on the yellow accumulator only', ['Unlimited, from the green system', 'One only', 'None: the aircraft stops on the spoilers'],
+      'With green and yellow lost the brakes run from the accumulator: seven full applications, and no anti-skid, so the pressure is held at the 1000 psi limit.')
   };
   // DRAFT END emer-landing-all-eng-failure
   // DRAFT BEGIN emer-evac
@@ -1408,83 +1982,95 @@
   };
   // DRAFT END smoke-fumes-avncs-smoke
   // DRAFT BEGIN stabiliser-jam
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) [QRH] STABILIZER JAM (no ECAM alert, so a lesson with no MASTER)
   DRILLS['stabiliser-jam'] = {
-    title: 'F/CTL STABILIZER JAM', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Cruise · FL350',
-    brief: 'DRAFT (not checked against the FCOM): In cruise, the trimmable horizontal stabilizer (THS) jams at its last position. Pitch is flown on the elevators only; plan a landing with limited pitch authority.',
-    learn: ['The THS is moved by two hydraulic motors (green and yellow) under the control of the ELACs and SECs, and by the pitch trim wheels in back-up. A jam freezes it at the last setting.',
-      'The elevators still work, but they must cover every speed and configuration change without the trim to help, so the pilot flies with care and keeps the speed changes small.',
-      'The speed brake adds a pitch change that the elevators would have to hold, so it is left retracted.'],
+    title: 'F/CTL STABILIZER JAM', level: 1, sd: 'F/CTL', phase: 'Cruise · FL350',
+    brief: 'FCOM: The pitch trim wheel is jammed. The ELACs may not detect it, so normal law stays active and there is no ECAM warning: the crew uses the QRH procedure.',
+    learn: ['The trimmable horizontal stabilizer is moved by the pitch trim wheel in back-up and by the ELACs and SECs normally. A jam may go unnoticed by the computers.',
+      'The wheel may not be fully jammed: the force needed can be higher than for the pre-take-off setting, so the first step is to check it by hand.',
+      'If the wheel can still be turned, the trim is used to bring the elevator back to zero. If not, the landing is made in FLAP 3, not FULL, to keep the handling qualities.'],
     lights: [],
     memo: [],
-    steps: [MASTER,
-      N('MAX SPEED........320/.77'),
-      N('MANEUVER WITH CARE'),
-      N('SPD BRK.........DO NOT USE'),
-      Q('What does a stabilizer jam take away?', 'The trim: pitch changes must be made with the elevators alone', ['The elevators', 'The ailerons', 'The autothrust'],
-        'The THS is frozen, so it can no longer unload the elevators when speed or configuration changes. The elevators keep working.'),
-      Q('Why is the speed brake not used?', 'Its pitch-up effect would have to be held on the elevators alone', ['It needs the stabilizer to extend', 'It is locked by the ELACs', 'It is slow on one hydraulic system'],
-        'With no trim to take the load, any added pitch change is carried by the elevators, so avoid it.')
-    ],
-    sts: { left: [['MAX SPEED........320/.77', 'c'], ['MANEUVER WITH CARE', 'c'], ['SPD BRK.......DO NOT USE', 'c'], ['LDG DIST PROC......APPLY', 'c']], inop: ['STABILIZER'] },
-    statusQ: Q('Why is the speed limited to 320 kt / M .77?', 'The elevators alone must handle any pitch upset, so the envelope is reduced', ['The slats cannot be selected', 'The engines are derated', 'The cabin cannot be pressurised'],
-      'With the stabilizer frozen, margin in pitch is lower, so the maximum speed is reduced and manoeuvres are kept gentle.')
+    steps: [
+      N('AP.....................OFF'),
+      N('MAN PITCH TRIM......CHECK'),
+      Q('Why is there no ECAM alert for a stabilizer jam?', 'The ELACs may not detect a jammed pitch trim wheel, so normal law stays active', ['The jam only happens in alternate law', 'The alert is inhibited above FL 300', 'The SECs always clear it'],
+        'The crew finds the jam by feel, so the procedure starts with the autopilot off and a check of the manual trim.'),
+      N('.IF MAN PITCH TRIM AVAILABLE :', 'w'),
+      N(' -TRIM FOR NEUTRAL ELEV'),
+      Q('If the trim wheel still works, what is it used for?', 'To keep the elevator at its zero position, read on the F/CTL page', ['To keep the stabilizer at the take-off setting', 'To hold the speed constant', 'To keep the autopilot engaged'],
+        'Trimming for a neutral elevator keeps the full elevator travel available both ways.'),
+      N('.IF MAN PITCH TRIM NOT AVAILABLE :', 'w'),
+      N(' -FOR LANDING: USE FLAP 3'),
+      T('GPWS LDG FLAP 3 ON (overhead GPWS panel).', { ctl: ['GPWS', 'LDG\nFLAP 3', 1], sel: true },
+        'With FLAP 3 as the landing configuration, the GPWS must be told, or it would give a "too low flaps" alert. Fly the landing as CAT 1 only.'),
+      Q('Why not select FLAP FULL for the landing with a jammed stabilizer?', 'FULL would degrade the handling qualities', ['FULL is locked out after a jam', 'It would disarm the ground spoilers', 'The slats cannot reach FULL'],
+        'With the stabilizer fixed, the pitch change from selecting the last flap setting is too much for the elevators alone.')
+    ]
   };
   // DRAFT END stabiliser-jam
   // DRAFT BEGIN slats-or-flaps-jammed
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) F/CTL FLAPS FAULT/LOCKED (locked case) and [QRH] LANDING WITH SLATS OR FLAPS JAMMED for the questions. The FCOM gives only a reference for the MAX SPEED line, so its ECAM wording is to be checked against the owner's screenshots
   DRILLS['slats-or-flaps-jammed'] = {
     title: 'F/CTL FLAPS LOCKED', name: 'SLATS OR FLAPS JAMMED', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Approach · 4 000 ft',
-    brief: 'DRAFT (not checked against the FCOM): On the approach the flap lever is moved to the next position, but the flaps do not follow and stay where they were. FLAPS LOCKED comes up: the aircraft must be landed in a configuration it was not meant for.',
-    learn: ['The slats and flaps are each driven by one power control unit, with its own computer (SFCC). When a jam or a fault is sensed the surfaces are locked where they are, and the flap lever no longer commands them.',
-      'Do not keep moving the lever: the speed limits depend on where the surfaces stopped, not on the lever. Fly the speed limit for the lower of lever and surface, and plan a landing in the stuck configuration with a higher approach speed and a longer landing distance.',
-      'The GPWS would give a "too low flaps" warning on a landing with the flaps not in the landing position, so its flap mode is switched off.'],
+    brief: 'FCOM: On the approach the flap wing tip brakes apply and the flaps stay where they were. FLAPS LOCKED comes up: the speed is limited for the next flap position and the landing is made in the stuck configuration.',
+    learn: ['The flaps are locked when the wing tip brakes activate (or when the flaps are misaligned). The lever then no longer moves them.',
+      'The speed limit is the VFE of the next flap position, taken from the table of the QRH for the slats and flaps actually extended.',
+      'Landing with slats or flaps jammed: reduce speed to VFE NEXT - 5 kt, then select one more step and repeat, until the landing configuration is reached. Do not use the autopilot below 500 ft AGL.'],
     setup: function (s) { s.fctl.law = 'NORMAL'; },
     lights: [],
     memo: [],
     steps: [MASTER,
-      N('MAX SPEED......(LIMIT FOR CONF)', 'c'),
-      N('FLAP LEVER....DO NOT MOVE', 'c'),
-      Q('The flaps stay at 1 after the lever is moved to 2. Which speed limit applies?', 'The one for the configuration the surfaces are really in', ['The one for the lever position', 'VMO, since the flaps are locked', 'Green dot speed'],
-        'The speed limits protect the surfaces actually extended. Following the lever would put more load on the flaps than they were cleared for.')
+      N('WING TIP BRK ON OR ALIGNMENT FAULT', 'w'),
+      N('MAX SPEED....REFER TO QRH'),
+      Q('The flaps are locked at 1. Which speed limit applies?', 'The VFE of the next flap position', ['The VFE of the lever position only', 'VMO', 'Green dot'],
+        'The speed limit is chosen for the flaps and slats really extended; the PFD VFE follows the lever, so it can differ.')
     ],
     seq: [
       { lines: [], memo: [], sd: 'F/CTL',
         text: 'The F/CTL page shows the slat and flap position. Check it against the lever.', note: 'The flaps are locked. Review the speed and the approach with the other pilot.',
-        q: Q('Why does the crew not keep moving the flap lever to see if the flaps free themselves?', 'The locked surfaces will not move, and a later move could start them with the speed too high',
-          ['The lever is mechanically locked after a jam', 'It would reset the SFCCs', 'It would disarm the ground spoilers'],
-          'A lever selection changes the commanded position. If the surfaces suddenly freed, they could move while the speed is above their limit, so the lever is left alone.') },
+        q: Q('How is the landing configuration reached with the flaps jammed on the approach?', 'Slow to VFE NEXT - 5 kt, select one step, and repeat until landing configuration', ['Select FULL at once', 'Keep the speed at VFE', 'Retract everything and go around'],
+          'Each step is selected only once the speed is below the limit for the next position. On final, decelerate to the calculated VAPP and do not use the autopilot below 500 ft AGL.') },
       { lines: [], memo: [], sd: 'STS',
-        sts: { left: [['MAX SPEED.......(LIMIT FOR CONF)', 'c'], ['APPR PROC:', 'w'], [' -FOR LDG....USE (STUCK CONF)', 'c'], [' -GPWS FLAP MODE......OFF', 'c'], ['APPR SPD: VREF + (INCREMENT)', 'c'], ['LDG DIST PROC......APPLY', 'c']],
-          inop: ['FLAPS', 'SLATS'] },
+        sts: { left: [['APPR PROC:', 'w'], [' -FOR LDG.......USE FLAP 3', 'c'], [' -GPWS FLAP MODE.......OFF', 'c'], [' -APPR SPD.......REFER TO QRH', 'c'], [' -LDG DIST PROC......APPLY', 'c'],
+          ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c']], inop: ['FLAPS', 'CAT 2', 'GLS AUTOLAND', 'STEEP APPR'] },
         text: 'STATUS is shown. Review it with the other pilot.', note: 'STATUS is shown.',
         task: T('STATUS: GPWS FLAP MODE OFF (overhead GPWS panel, left side).', { ctl: ['GPWS', 'FLAP\nMODE', 1], sel: true },
-          'With the flaps not in the landing position, the GPWS would sound "TOO LOW FLAPS" on the approach, so its flap mode is switched off.'),
-        q: Q('What happens to the approach speed and the landing distance with the flaps locked in a low setting?', 'The approach speed is higher and the landing distance longer',
-          ['The approach speed is lower and the distance shorter', 'Both stay the same', 'Only the speed changes'],
-          'Less flap means a higher approach speed for the same margin to the stall, so more energy to stop. The landing distance procedure is applied.') }
+          'With the flaps below position 3 the GPWS would sound "TOO LOW FLAPS" on the approach, so its flap mode is switched off.'),
+        q: Q('Why does STATUS carry FUEL CONSUMPT INCRSD and FMS PRED UNRELIABLE?', 'Flaps extended raise the fuel flow, so the FMS predictions are no longer right', ['The tanks are unbalanced', 'The engines run in approach idle', 'The packs are on'],
+          'The crew applies the fuel penalty factor from the QRH to the clean-configuration consumption.') }
     ]
   };
   // DRAFT END slats-or-flaps-jammed
   // DRAFT BEGIN rudder-jam
+  // Source: FCOM PRO-ABN-F_CTL (Nov 2021) [QRH] RUDDER JAM (no ECAM alert, so a lesson with no MASTER)
   DRILLS['rudder-jam'] = {
-    title: 'F/CTL RUDDER JAM', sysWord: 'F/CTL', level: 2, sd: 'F/CTL', phase: 'Cruise · FL350',
-    brief: 'DRAFT (not checked against the FCOM): In cruise the rudder pedals stop moving and the rudder cannot be deflected. The aircraft is still controllable with aileron and spoilers, so the crew plans a landing with care.',
-    learn: ['The rudder gives yaw control, mainly for engine failure and crosswind. In normal flight the FACs and yaw dampers do most of the small yaw work.',
-      'A jammed rudder cannot cancel the yaw of an engine failure or a crosswind: expect to need roll control and a careful, well planned landing.',
-      'On the ground the nose wheel steering is separate from the pedals, so it still turns the aircraft, but the rudder cannot help with directional control in the landing roll.'],
-    setup: function (s) {},
+    title: 'F/CTL RUDDER JAM', level: 1, sd: 'F/CTL', phase: 'Approach · 4 000 ft',
+    brief: 'FCOM: The rudder is jammed. It shows as undue pedal movement in rolling manoeuvres, and the F/CTL page shows the rudder position. The crew plans a landing that limits the crosswind and keeps differential braking ready.',
+    learn: ['The yaw damper orders can no longer reach a jammed rudder, so they are fed back to the pedals: that is why the pedals move on their own.',
+      'The rudder is stuck to one side. A crosswind from that side is the worst case, so the landing is planned to avoid it.',
+      'On the ground the pilot steers by differential braking and, below 70 kt, with the nosewheel steering handle. The autobrake would delay the differential braking, so it is not used.'],
     lights: [],
-    memo: [{ t: 'LAND ASAP', c: 'a' }],
-    steps: [MASTER,
-      N('-MAX SPEED..........320/.77'),
-      N('-RUD TRIM.........DO NOT USE'),
-      Q('The rudder is jammed. What is the main flight control concern?', 'Yaw cannot be corrected with the rudder, which matters most with crosswind or an engine failure', ['Pitch control is lost', 'The ailerons are locked as well', 'Normal law is lost in all axes'],
-        'Roll and pitch are still available, but yaw control from the rudder is not, so the landing is planned with crosswind and a possible go-around engine failure in mind.'),
-      Q('Why is the landing planned with extra care?', 'The rudder cannot help to hold the runway centreline or to cancel crosswind and asymmetric thrust', ['The reversers are inhibited by the jam', 'The brakes lose their autobrake function', 'Flaps cannot be extended'],
-        'Directional control in the roll-out then relies on the nose wheel steering and differential braking.')
-    ],
-    sts: { left: [['MAX SPEED..........320/.77', 'c'], ['LDG DIST PROC......APPLY', 'c'], ['', 'c'], ['APPR PROC', 'w'], ['XWIND LIMIT........REFER QRH', 'c']], inop: ['RUDDER'] },
-    statusQ: Q('Why does the STATUS page list a crosswind limit?', 'With no rudder, the aircraft cannot be kept straight in a strong crosswind', ['The flaps are limited to CONF 3', 'The ground spoilers do not deploy', 'The autobrake is not available'],
-      'The limit keeps the landing within what roll control and the nose wheel can handle.')
+    memo: [],
+    steps: [
+      N('LDG DIST PROC......APPLY'),
+      N('.FOR APPROACH :', 'w'),
+      N(' -AVOID LDG WITH XWIND FROM THE'),
+      N('  SIDE OF THE RUDDER DEFLECTION'),
+      N(' -MAX XWIND FOR LDG: 15 KT'),
+      N('AUTO BRK.........DO NOT USE'),
+      N('FOR LANDING.....USE NORMAL CONF'),
+      N('SPEED AND TRAJECTORY.STABILIZE ASAP'),
+      Q('Why is the autobrake not used?', 'It would delay the use of differential braking in the landing roll', ['It would not arm with a jammed rudder', 'It needs the rudder for directional control', 'It disarms the ground spoilers'],
+        'The pilot has to take over the braking at once to hold the runway centreline, so the autobrake is left off.'),
+      N('.FOR LANDING :', 'w'),
+      N(' -DIFFERENTIAL BRAKING.USE ASAP'),
+      N(' -REVERSER: SYMMETRIC USE ONLY'),
+      Q('What is the crosswind limit for landing with the rudder jammed?', '15 kt, and not from the side where the rudder is deflected', ['25 kt from either side', '10 kt from the deflected side only', '20 kt, with the autobrake on'],
+        'A crosswind from the deflected side adds to the yaw that the stuck rudder already causes.'),
+      Q('Why must the reversers be used symmetrically?', 'An asymmetric reverser adds yaw that the jammed rudder cannot cancel', ['One reverser is always locked', 'The rudder drives the reversers', 'It would trigger the autobrake'],
+        'Use the nosewheel steering handle below 70 kt for directional control.')
+    ]
   };
   // DRAFT END rudder-jam
   // DRAFT BEGIN elevator-faults
@@ -1627,38 +2213,154 @@
   };
   // DRAFT END thrust-locked
   // DRAFT BEGIN tailpipe-fire
-  var TAILPIPE_FIRE_MASTER1 = ['ENGPED', 'ENG MASTER 1', 1], TAILPIPE_FIRE_START1 = ['MANSTART', 'ENG 1', 1];
+  // Source: FCOM PRO-ABN-ENG (Nov 2021) [QRH] ENGINE TAILPIPE FIRE; no ECAM or STATUS lines (QRH procedure)
+  var TAILPIPE_FIRE_MASTER1 = ['ENGPED', 'ENG MASTER 1', 1], TAILPIPE_FIRE_START1 = ['MANSTART', 'ENG 1', 1], TAILPIPE_FIRE_ABLEED = ['AIR', 'APU\nBLEED', 1], TAILPIPE_FIRE_BEACON = ['LOWER', 'BEACON', 1];
   DRILLS['tailpipe-fire'] = {
     title: 'ENG TAILPIPE FIRE', level: 1, sd: 'ENG', phase: 'Ground · after engine 1 start',
-    brief: 'DRAFT (not checked against the FCOM): Engine 1 is starting on the ground. The EGT climbs well past the normal start value, and the ramp reports flames from the exhaust. No ENG FIRE alert comes up, because the fire is inside the engine core.',
-    learn: ['A tailpipe fire is inside the hot section. It happens only at start or shutdown, when the engine turns slowly and spare fuel or oil is in the core.',
-      'The fire loops do not cover that area, so there is no ENG FIRE warning. The crew sees it as a high EGT on start, or an EGT that will not fall after shutdown, or hears it from the ramp or ATC.',
-      'The cure is air: motoring the engine without fuel or ignition blows out the flames and the leftover fuel vapour.',
-      'A second start attempt after a failed first one is the riskier case, because fuel may still be in the engine.',
-      'Maintenance must inspect the flaps, wing and pylon for heat damage afterwards.'],
+    brief: 'FCOM: Engine 1 is starting on the ground. The EGT climbs well past the normal start value, and the ramp reports flames from the exhaust. No ENG FIRE alert comes up, because the fire is inside the engine core. This is the QRH procedure.',
+    learn: ['An internal engine fire can happen at start or shutdown. The ground crew may see it, or the EGT does not fall after the ENG MASTER goes OFF.',
+      'The fire loops do not cover the core, so there is no ENG FIRE warning.',
+      'The cure is air: motoring the engine without fuel or ignition blows the flames out. For that the FADEC needs power, so the ENG FIRE pushbutton must not be pressed: it would cut the FADEC supply and stop the motoring.',
+      'External fire agent can badly corrode the engine, so it is considered only if this procedure does not put the fire out.',
+      'Maintenance action is due afterwards.'],
     setup: function (s) { s.onGround = true; s.alt = 0; s.phaseLabel = ''; },
     steps: [
-      N('GND: TELL FIRE SERVICE AND ATC', 'c'),
-      Q('Why does no ENG 1 FIRE warning appear?', 'The fire is inside the engine core, outside the fire loop zones', ['The loops only work in flight', 'The warning is inhibited during start', 'The fire is too small to be sensed'],
-        'The detection loops sit around the nacelle. A fire in the tailpipe or turbine is outside them, so the crew must spot it by the EGT, or be told.'),
-      T('Move ENG MASTER 1 to OFF (confirm it with the other pilot).', { ctl: TAILPIPE_FIRE_MASTER1, pos: 'OFF' },
-        'This closes the fuel valves, so nothing more is fed to the fire. The engine keeps turning only briefly.'),
+      T('Move ENG MASTER 1 to OFF.', { ctl: TAILPIPE_FIRE_MASTER1, pos: 'OFF' },
+        'This closes the fuel valves, so nothing more is fed to the fire.'),
+      Q('Why must the ENG 1 FIRE pushbutton not be pressed here?', 'It would cut the FADEC power supply and so stop the motoring sequence', ['It would discharge the agent too early', 'It would shut the APU down', 'It cannot be pressed with the engine stopped'],
+        'The dry crank needs the FADEC to run the starter valve. Without its supply the engine could not be motored.'),
+      N('ENG MAN START 1 is OFF; now establish air bleed pressure.', 'c'),
+      T('Select the APU bleed ON, to motor the engine (overhead AIR COND panel).', { ctl: TAILPIPE_FIRE_ABLEED, sel: true },
+        'APU bleed, or the opposite engine bleed, gives the air to turn the starter. If neither is available and the other engine is shut down, external pneumatic power is connected.'),
+      T('Set the BEACON ON (overhead EXT LT panel).', { ctl: TAILPIPE_FIRE_BEACON, pos: 'ON' }, 'Warns the ground crew that the engine is going to turn.'),
       T('Set the ENG MODE selector to CRANK.', { ctl: ENG_MODE, pos: 'CRANK' },
         'CRANK selects a dry crank: the starter turns the engine with no fuel and no ignition.'),
       T('Press the ENG 1 MAN START pushbutton to ON.', { ctl: TAILPIPE_FIRE_START1, sel: true },
-        'Air from the APU, a ground cart or the other engine drives the starter. The airflow through the core blows the flames and fuel vapour out of the tailpipe.'),
-      Q('Why is the engine motored instead of using the fire agent first?', 'The airflow takes out flames and fuel vapour, which agent in the nacelle would not reach', ['The agent bottles are empty on the ground', 'Motoring cools the fire shut-off valve', 'Agent cannot be used with the engine stopped'],
-        'The agent is discharged into the nacelle. The fire is in the core, so the first action is to move air through it. Agent is for a fire that continues after motoring.'),
-      N('MOTOR ENGINE UNTIL EGT FALLS', 'w'),
+        'The airflow through the core blows the flames and fuel vapour out of the tailpipe. The start valve re-opens by itself when N2 falls low enough, depending on the engine type.'),
+      Q('Why is the engine motored instead of using the fire agent first?', 'The airflow takes out flames and fuel vapour, and the agent can corrode the engine', ['The agent bottles are empty on the ground', 'Motoring cools the fire shut-off valve', 'Agent cannot be used with the engine stopped'],
+        'External agent is considered only if the procedure does not stop the fire.'),
+      N('WHEN FIRE STOPPED:', 'w'),
       T('Release the ENG 1 MAN START pushbutton (OFF).', { ctl: TAILPIPE_FIRE_START1, sel: false },
-        'Once the fire is out and the EGT is coming down, the motoring can stop. Keep to the starter duty limits in the QRH.'),
-      T('Set the ENG MODE selector back to NORM.', { ctl: ENG_MODE, pos: 'NORM' }, 'The panel is back in its normal configuration.'),
-      N('IF FIRE CONTINUES: ENG FIRE PB, AGENT', 'w'),
-      Q('What must happen after the fire is out?', 'Maintenance inspects the engine and the flaps, wing and pylon for heat damage', ['Engine 1 is restarted at once to dry it', 'Nothing: the flight continues if EGT is normal', 'Only the fire loops are tested'],
-        'Flames from the tailpipe can reach the flaps and the wing or pylon structure behind the engine, so an inspection is needed before the next flight.')
+        'Once the fire is out the motoring can stop.'),
+      T('Set the ENG MODE selector back to NORM.', { ctl: ENG_MODE, pos: 'NORM' }, 'The panel is back in its normal configuration. Maintenance action is due.')
     ]
   };
   // DRAFT END tailpipe-fire
+  // Source: FCOM PRO-ABN-ENG (Nov 2021) ENG 1(2) COMPRESSOR VANE, on-ground actions and STATUS; the E/WD title line and the in-flight AVOID THR CHANGES lines are not shown in a drill on the ground
+  DRILLS['eng-compressor-vane'] = {
+    title: 'ENG 1 COMPRESSOR VANE', name: 'ENG COMPRESSOR VANE', sysWord: 'ENG', level: 2, sd: 'ENG', phase: 'Ground · taxi out',
+    brief: 'FCOM: on the ground the engine 1 low pressure compressor bleed valve or variable stator vane fails, and ENG 1 COMPRESSOR VANE comes up. On the ground the engine is shut down.',
+    learn: ['The alert comes when the LPCBV or the variable stator vane is failed. In flight the crew only avoids (rapid) thrust changes, because a rapid change can stall the engine.',
+      'On the ground the affected engine is brought to idle and shut down.',
+      'If the autothrust is engaged, the thrust levers are lined up with the actual thrust and the autothrust is disconnected.'],
+    setup: function (s) { s.onGround = true; s.alt = 0; s.phaseLabel = ''; },
+    memo: [],
+    steps: [
+      MASTER,
+      A('THR LEVER 1', 'IDLE', THR1, { pos: 'IDLE', hint: 'Pedestal, thrust levers: engine 1 lever to IDLE.', why: 'Idle takes the load off the engine before it is shut down.' }),
+      A('ENG MASTER 1', 'OFF', ['ENGPED', 'ENG MASTER 1', 1], { pos: 'OFF', hint: 'Pedestal ENG panel: ENG MASTER 1 to OFF, after both pilots confirm engine 1.', why: 'On the ground the engine with the failed vane is shut down.' }),
+      Q('In flight, why does the ECAM say to avoid rapid thrust changes?', 'A stator vane that disagrees with its command can make the engine stall on a rapid thrust change', ['The thrust levers are jammed', 'The FADEC cannot be reset in flight', 'The engine would overspeed the generator'],
+        'On the ground it is simpler to shut the engine down; in the air the crew keeps thrust changes slow.')
+    ],
+    sts: { left: [['AVOID THR CHANGES', 'c']], inop: [] },
+    statusQ: Q('What does the STATUS ask the crew to avoid?', 'Thrust changes', ['Flap selection', 'Speed brakes', 'Gear extension'], 'Quick thrust changes are the stall risk; the STATUS reminds the crew for the rest of the flight.')
+  };
+  // Source: FCOM PRO-ABN-ENG (Nov 2021) ENG 1(2) A/C FADEC SUPPLY; the FCOM shows the INOP SYS only (no E/WD actions), the rest STATUS/INOP lines still to come from the owner's screenshots
+  DRILLS['eng-fadec-supply'] = {
+    title: 'ENG 1 A/C FADEC SUPPLY', name: 'ENG A/C FADEC SUPPLY', sysWord: 'ENG', level: 2, sd: 'ENG', phase: 'Cruise · FL350',
+    brief: 'FCOM: in flight the aircraft 28 V supply of engine 1 FADEC is lost on both EEC channels, or on one channel with no switching to the other. The ECAM shows the inoperative systems.',
+    learn: ['The alert comes in flight when the aircraft 28 V supply of both EEC channels, or of one channel without a switch to the other, is lost. On the ground it comes when either channel loses the supply.',
+      'The FADEC keeps its own backup power while the engine turns, so the engine can keep running.',
+      'The STATUS lists what is lost: the reverser and the start of that engine.'],
+    setup: function (s) { },
+    memo: [],
+    steps: [
+      MASTER,
+      Q('Which functions does the STATUS list as inoperative for engine 1?', 'The reverser of that engine and its engine start', ['The engine anti-ice and the bleed', 'The generator and the fuel pumps', 'The fire loops'],
+        'The loss of the aircraft supply leaves the reverser and the engine start inoperative.')
+    ],
+    sts: { left: [], inop: ['REVERSER 1', 'ENG 1 START'] },
+    statusQ: Q('When does the ECAM show the INOP SYS for this alert?', 'On a loss of the supply of both EEC channels, or of one channel with no switching to the other', ['At every EEC fault', 'Only on the ground', 'Only with the engine shut down'],
+      'The FCOM lists those two cases for the inoperative systems.')
+  };
+  // Source: FCOM PRO-ABN-ENG (Nov 2021) [QRH] ENG RELIGHT (IN FLIGHT); no ECAM/STATUS lines (QRH procedure)
+  var ENG_RELIGHT_M1 = ['ENGPED', 'ENG MASTER 1', 1], ENG_RELIGHT_XB = ['AIR', 'X BLEED', 1];
+  DRILLS['eng-relight'] = {
+    title: 'ENG 1 RELIGHT', name: 'ENG RELIGHT', level: 1, sd: 'ENG', phase: 'Cruise · FL250, ENG 1 shut down',
+    brief: 'FCOM: engine 1 was shut down without fire or damage and the crew decides to try a relight in flight, following the QRH. Set the engine up, relight it, and put the panels back to normal.',
+    learn: ['No relight is tried if the engine shows signs of damage, was shut down for a fire, or if a relight could start a fire.',
+      'The thrust lever must be at idle and the mode selector at IGN. The crossbleed is opened so the working engine can supply air if the starter is needed.',
+      'Light-up should come within 30 s after the fuel flow rises. Automatic start abort is not available in flight, so the crew watches N2 and EGT and acts if the start is abnormal.',
+      'If the relight fails, the master goes OFF and the crew waits 30 s before another try, to drain the engine.'],
+    setup: function (s) { var e = s.eng[0]; e.running = false; e.master = false; e.n1 = 14; e.n2 = 22; e.egt = 280; e.ff = 0; },
+    memo: [],
+    steps: [
+      Q('When must no relight be attempted?', 'If the engine is damaged, was shut down for a fire, or a relight might cause a fire', ['If the aircraft is above FL 200', 'If the other engine is at idle', 'If the APU is running'],
+        'A relight on a damaged or burning engine can make things worse, so the QRH rules these cases out first.'),
+      N('ENG MASTER 1....OFF', 'c'),
+      T('Check the ENG 1 thrust lever at IDLE (pedestal).', { ctl: THR1, pos: 'IDLE' }, 'Idle gives a smooth relight with no surge.'),
+      T('Set the ENG MODE selector to IGN.', { ctl: ENG_MODE, pos: 'IGN' }, 'Igniters on for the relight.'),
+      T('Open the crossbleed: X BLEED to OPEN (overhead AIR COND panel).', { ctl: ENG_RELIGHT_XB, pos: 'OPEN' }, 'If the engine is outside the windmilling start envelope, the FADEC opens the starter valve, and the opposite engine supplies the air.'),
+      N('WING ANTI ICE (FOR STARTER ASSIST)...OFF', 'c'),
+      Q('How long should light-up take after the fuel flow increases?', 'Within 30 s', ['Within 5 s', 'Within 2 min', 'Within 10 min'],
+        'There is no automatic abort in flight. If the crew is unsure the engine has lit, moving the thrust lever forward shows whether it responds.'),
+      T('Set ENG MASTER 1 to ON.', { ctl: ENG_RELIGHT_M1, pos: 'ON' }, 'Fuel and ignition come on.'),
+      N('ENG PARAMETERS (N2, EGT)....MONITOR', 'c'),
+      N('WHEN IDLE REACHED:', 'w'),
+      T('Set the ENG MODE selector back to NORM.', { ctl: ENG_MODE, pos: 'NORM' }, 'The igniters go back to automatic.'),
+      N('TCAS MODE SEL....TA/RA', 'c'),
+      T('Set X BLEED back to AUTO.', { ctl: ENG_RELIGHT_XB, pos: 'AUTO' }, 'Normal bleed logic is restored, and the affected systems are restored.'),
+      Q('If the engine does not relight, what is done before another start?', 'ENG MASTER OFF, then wait 30 s to drain the engine', ['Leave the master ON and try again at once', 'Pull the FADEC circuit breaker', 'Switch the crossbleed to SHUT'],
+        'Fuel left in the engine would make the next light-up rough.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-ENG (Nov 2021) [QRH] HIGH ENGINE VIBRATION (in flight, icing suspected); no ECAM/STATUS lines (QRH procedure)
+  var ENG_VIB_E1 = ['ANTIICE', 'ENG 1', 1], ENG_VIB_E2 = ['ANTIICE', 'ENG 2', 1];
+  DRILLS['eng-high-vibration'] = {
+    title: 'HIGH ENGINE VIBRATION', level: 1, sd: 'ENG', phase: 'Cruise · FL350, icing conditions',
+    brief: 'FCOM: in icing conditions the N1 vibration of engine 1 rises above the advisory, with no other engine parameter changing. A guided look at the QRH: check the parameters, then shed the ice.',
+    learn: ['The VIB advisory (N1 or N2 of 5 units or more) is a guide to watch the engine more closely. By itself it does not need a shutdown.',
+      'High N1 vibration usually comes with airframe vibration. High N2 vibration can occur with none, and may come with smoke or a burning smell from compressor blade tips touching their seals.',
+      'Vibration that rises in icing, with no other parameter changing, points to ice on the fan blades or spinner. Thrust variations shed it.',
+      'On the ground, if N2 vibration is above 6.5 during start, the master is set OFF; up to three new start attempts are allowed, each after full spool down.'],
+    setup: function (s) { var e = s.eng[0]; e.vib1 = 6.2; e.vib2 = 3.0; },
+    memo: [],
+    steps: [
+      N('ENG PARAMETERS....CHECK', 'c'),
+      Q('Why are the EGT and the other engine compared in the first check?', 'To see if vibration is the only abnormal parameter, which points to ice', ['To decide which fire loop to test', 'To set the thrust for approach', 'To find which pack to switch off'],
+        'The QRH asks to check the parameters, especially EGT, against the other engine. Icing is suspected if N1 vibration rises with no other change.'),
+      N('IF ICING SUSPECTED:', 'w'),
+      N('A/THR....OFF (instinctive disconnect)', 'c'),
+      T('Thrust lever 1 back to IDLE, if flight conditions permit (pedestal).', { ctl: THR1, pos: 'IDLE' }, 'One engine at a time: idle, then thrust is increased above 90 % N1 to throw off the ice.'),
+      T('ENG 1 ANTI ICE ON (overhead ANTI ICE panel).', { ctl: ENG_VIB_E1, sel: true }, 'If anti-ice is off, switch it on at idle fan speed.'),
+      T('ENG 2 ANTI ICE ON, about 30 s later.', { ctl: ENG_VIB_E2, sel: true }, 'One engine after the other, with about 30 s between.'),
+      Q('After each thrust variation, what shows that the ice is shedding?', 'The vibrations decrease', ['The EGT rises sharply', 'The N2 drops to idle', 'The FADEC resets'],
+        'When the ice has gone, vibration returns to normal and normal engine operation can resume. If it stays high at idle, thrust is set temporarily to 90 % N1 if conditions permit.'),
+      Q('If icing is not suspected and vibration stays above the advisory, what is done?', 'Reduce thrust below the advisory threshold if conditions permit, and shut the engine down after landing if it continues', ['Shut the engine down at once', 'Select ENG ANTI ICE OFF', 'Press the ENG FIRE pushbutton'],
+        'The advisory alone does not require a shutdown; the engine is reported in the log book.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-ENG (Nov 2021) [QRH] ON GROUND - NON ENG SHUTDOWN AFTER ENG MASTER OFF; no ECAM/STATUS lines (QRH procedure)
+  DRILLS['eng-non-shutdown'] = {
+    title: 'ENG NON SHUTDOWN', name: 'ON GROUND - NON ENG SHUTDOWN', level: 1, sd: 'ENG', phase: 'Ground · engine 1 master OFF',
+    brief: 'FCOM: on the ground the ENG MASTER 1 is set to OFF, but the engine does not wind down as expected. The QRH tells you to look at the LP fuel valve on the FUEL page.',
+    learn: ['Setting the ENG MASTER to OFF is the normal way to shut an engine down. This procedure is for when the engine keeps running.',
+      'If the LP fuel valve shows closed (amber cross line) nothing more is needed. If it is open, the ENG FIRE pushbutton is pressed, which forces the valve to close.',
+      'In both cases the engine stops after a delay of up to 2 min 30 s, as the fuel between the LP valve and the nozzles is burned. The delay depends on the airport altitude and the fuel recirculation.',
+      'The ground crew are told.'],
+    setup: function (s) { s.onGround = true; s.alt = 0; s.phaseLabel = ''; },
+    memo: [],
+    steps: [
+      T('Select the FUEL page on the SD.', { sd: 'FUEL' }, 'The LP fuel valve position of the engine is on this page.'),
+      Q('If the LP fuel valve is closed (cross line amber), what is the crew action?', 'None: the engine will shut down by itself', ['Press the ENG FIRE pushbutton', 'Open the crossfeed', 'Move ENG MASTER ON and OFF again'],
+        'A closed valve means the fuel is already cut. The engine shuts down once the remaining fuel is burned.'),
+      N('IF LP FUEL VALVE OPEN:', 'w'),
+      T('Open the overhead FIRE panel: the ENG 1 FIRE pushbutton is pushed (guard lifted).', { panel: 'FIRE' }, 'The ENG FIRE pushbutton forces the LP fuel valve closed.'),
+      N('GROUND CREW....NOTIFY', 'c'),
+      Q('How long can the engine take to shut down after this?', 'Up to 2 min 30 s', ['At once', 'About 10 s', 'Up to 15 min'],
+        'The engine stops only when the fuel between the LP valve and the nozzles has burned.')
+    ]
+  };
   // DRAFT BEGIN oei-bleed-management
   var OEI_BLEED_ENG1 = ['AIR', 'ENG 1\nBLEED', 1], OEI_BLEED_APU = ['AIR', 'APU\nBLEED', 1], OEI_BLEED_X = ['AIR', 'X BLEED', 1];
   DRILLS['oei-bleed-management'] = {
@@ -1734,30 +2436,33 @@
   };
   // DRAFT END oei-go-around
   // DRAFT BEGIN oei-app-and-landing
+  // Source: FCOM PRO-ABN-ENG (Nov 2021) [QRH] ONE ENGINE INOPERATIVE - CIRCLING APPROACH and STRAIGHT-IN APPROACH; the maximum-weight table is not reproduced; go-around and bleed notes are in their own drills
   DRILLS['oei-app-and-landing'] = {
     title: 'OEI APP AND LANDING', level: 1, sd: null, phase: 'Approach · 4000 ft, ENG 1 shut down',
-    brief: 'DRAFT (not checked against the FCOM): One engine has been shut down and the crew is now flying the approach on the other. A guided look at the configuration, the speed and the go-around.',
-    learn: ['Approach and landing with one engine out is flown in CONF 3 (flaps 3, not FULL): the drag is lower and a go-around needs less thrust and less rudder.',
-      'With flaps 3 the GPWS must be told, or the "too low flaps" alert would sound: LDG FLAP 3 ON.',
-      'The thrust on the live engine pulls the aircraft sideways, so rudder (and rudder trim) is used and the approach is flown stable and early. Keep the speed at the target and avoid large thrust changes late on.',
-      'Land with the autobrake as needed and the ground spoilers armed. With the engine out the reverser on that side is not available.',
-      'For a go-around, the thrust levers go to TOGA smoothly and the rudder is applied against the yaw. Keep the flaps at 3 and retract the gear once climbing.'],
+    brief: 'FCOM: One engine has been shut down and the crew is now flying the approach on the other. A guided look at the QRH rules for a straight-in and a circling approach.',
+    learn: ['Straight-in, with no level-off expected on final: CONF FULL is delayed until the aircraft is established on the final descent.',
+      'Straight-in, with a level-off expected: land in CONF 3, which saves a configuration change on short final.',
+      'Circling: the aircraft must be able to hold level flight in CONF 3 with the gear down. The QRH gives a maximum weight for that, by airport elevation and OAT. Above it, the gear extension is delayed so that level flight can be kept.',
+      'For a circling approach the landing is made with flap 3, and the GPWS LDG FLAP 3 is set ON so that the "too low flaps" alert does not sound.',
+      'Circling below 750 ft RA gives the "L/G GEAR NOT DOWN" alert, which EMER CANC silences. If the gear is not down and locked at 500 ft RA the GPWS says "TOO LOW GEAR".'],
     setup: function (s) { s.alt = 4000; s.phaseLabel = 'APPR'; s.eng[0].running = false; s.eng[0].master = false; s.eng[0].n1 = 0; s.eng[0].n2 = 0; s.eng[0].egt = 0; s.eng[0].ff = 0; },
     memo: [],
     steps: [
       T('Look at the ENG page on the SD.', { sd: 'ENG' }, 'Engine 1 shows SHUTDOWN. All the thrust now comes from engine 2.'),
-      Q('Why is the landing made in CONF 3 and not FULL?', 'Less drag, so the go-around needs less thrust and less rudder', ['FULL flaps are not available with one engine out', 'The slats do not work with one engine', 'It shortens the landing distance'],
-        'With the engine out, a go-around from FULL needs a lot of thrust on one side. Flaps 3 keeps the margin and the yaw manageable.'),
+      N('STRAIGHT-IN: NO LEVEL OFF EXPECTED', 'w'),
+      N('DELAY CONF FULL UNTIL ESTABLISHED ON FINAL DESCENT'),
+      Q('On a straight-in approach with no level-off expected, when is CONF FULL selected?', 'Once the aircraft is established on the final descent', ['Never: FULL is not allowed with one engine out', 'At the start of the approach', 'Only after the gear is up'],
+        'FULL is not forbidden: it is delayed to the final descent, so the extra drag and thrust demand come only when the path is stable.'),
+      N('STRAIGHT-IN: LEVEL OFF EXPECTED', 'w'),
+      N('FOR LANDING: USE CONF 3'),
+      N('CIRCLING APPROACH', 'w'),
+      N('FOR LANDING: USE FLAP 3'),
       T('GPWS LDG FLAP 3 ON (overhead GPWS panel).', { ctl: ['GPWS', 'LDG\nFLAP 3', 1], sel: true },
-        'The ground proximity system now expects flaps 3 for landing and will not warn of low flaps.'),
-      T('Select the landing gear DOWN.', { ctl: ['LGLEVER', 'Landing gear lever', 1], pos: 'DOWN' },
-        'The gear extends with the green system. Keep an eye on the speed: the drag rises and the thrust is set by hand if needed.'),
-      T('Select the autobrake to MED (main panel).', { ctl: ['AUTOBRK', 'MED', 1], sel: true },
-        'Autobrake as required for the runway. The reverser on the failed engine is not available, so the brakes do more of the work.'),
-      Q('What must the crew expect when the thrust is set on the one live engine?', 'Yaw towards the dead engine, which the rudder and rudder trim must correct', ['A nose-up pitch that needs the stabiliser', 'A roll to the live engine that cannot be held', 'No change: the FADEC removes the yaw'],
-        'The asymmetric thrust pushes the nose towards the failed side. Rudder is used, and trim removes the load.'),
-      Q('On a go-around from this approach, what is the thrust action?', 'Move the thrust lever smoothly to TOGA and apply rudder against the yaw', ['Set FLX and leave the rudder alone', 'Select FULL flaps first', 'Retract the gear before the thrust'],
-        'TOGA on the live engine, rudder to counter the yaw, flaps kept at 3. Gear up once a positive climb is shown.')
+        'The ground proximity system now expects flap 3 for landing and will not warn of low flaps.'),
+      Q('Above the maximum weight for circling in CONF 3 with the gear down, what does the QRH say to do?', 'Delay the gear extension so that level flight can be maintained', ['Circle with flap FULL', 'Switch off the GPWS', 'Climb to the minimum safe altitude and extend the gear there'],
+        'At that weight the aircraft cannot hold level flight in CONF 3 with the gear down, so the gear comes down as late as possible.'),
+      Q('Why is CONF 3 preferred for the landing on one engine?', 'It saves a configuration change on short final', ['It gives the shortest landing distance', 'The slats cannot extend with one engine', 'It keeps the autothrust engaged'],
+        'Fewer changes close to the ground keep the workload and the yaw changes small.')
     ]
   };
   // DRAFT END oei-app-and-landing
@@ -1866,45 +2571,60 @@
   };
   // DRAFT END eng-fail-in-cruise
   // DRAFT BEGIN all-eng-fail
-  var ALL_ENG_FAIL_M1 = ['ENGPED', 'ENG MASTER 1', 1], ALL_ENG_FAIL_M2 = ['ENGPED', 'ENG MASTER 2', 1], ALL_ENG_FAIL_ABLEED = ['AIR', 'APU\nBLEED', 1];
+  // Source: FCOM PRO-ABN-ENG (Nov 2021) ENG ALL ENGINES FAILURE (ECAM) and [QRH] ALL ENG FAIL (relight branch); the SD page for the secondary failures is not in the FCOM text
+  var ALL_ENG_FAIL_M1 = ['ENGPED', 'ENG MASTER 1', 1], ALL_ENG_FAIL_M2 = ['ENGPED', 'ENG MASTER 2', 1], ALL_ENG_FAIL_ABLEED = ['AIR', 'APU\nBLEED', 1], ALL_ENG_FAIL_EMER = ['EMERELEC', 'MAN ON', 1];
   DRILLS['all-eng-fail'] = {
     title: 'ENG ALL ENGINES FAILURE', sysWord: 'ENG', level: 3, sd: 'ENG', phase: 'Cruise · FL240',
-    brief: 'DRAFT (not checked against the FCOM): in cruise both engines flame out after a severe storm. The RAT and emergency generator power the essential buses. Fly the relight speed, set IDLE and ignition, and try a windmill relight, then a starter-assisted one with the APU below FL 200.',
-    learn: ['Windmill relight works at altitude and can be tried on both engines at once. The starter-assisted relight is only available below about FL 200 and, with APU bleed, only one engine at a time.',
-      'Thrust levers go to IDLE before a relight: a stable idle start, and no sudden surge to high thrust. The mode selector goes to IGN to switch on the igniters.',
-      'Between attempts the master switches stay OFF for about 30 s to clear unburnt fuel from the engines. Then watch N2 and EGT for at least 30 s: a good relight can take up to 2 minutes.'],
-    setup: function (s) { s.eng[0].running = false; s.eng[1].running = false; s.elec.ac = [false, false]; s.elec.rat = true; s.fctl.law = 'ALTN'; },
+    brief: 'FCOM: in cruise both engines flame out after a severe storm. The ECAM procedure secures the RAT and the emergency generator and sets the relight speed; then the QRH ALL ENG FAIL paper procedure is flown: windmill relight, then a starter-assisted relight with the APU.',
+    learn: ['The ECAM procedure has one job: make sure the RAT comes out and the emergency generator is connected. Everything else is in the paper QRH procedure that the last line calls for.',
+      'In climb or cruise at high power the crew must fly at or above the optimum relight speed, or the engine cores can lock.',
+      'Windmill relight can be repeated until it works or the APU bleed is available. The starter-assisted relight uses the APU bleed, one engine at a time, and is flown at green dot speed below FL 200.',
+      'Between two tries on the same engine the master lever stays OFF for at least 30 s so the engine drains.'],
+    setup: function (s) { s.eng.forEach(function (e) { e.running = false; e.n1 = 14; e.n2 = 22; e.egt = 280; e.ff = 0; }); s.elec.ac = [false, false]; s.elec.rat = true; s.fctl.law = 'ALTN'; },
     lights: [GEN1, GEN2],
-    memo: [{ t: 'RAT OUT', c: 'g' }, { t: 'EMER GEN', c: 'g' }],
+    memo: [{ t: 'LAND ASAP', c: 'r' }, { t: 'RAT OUT', c: 'g' }, { t: 'EMER GEN', c: 'g' }],
     steps: [
       MASTER,
-      A('THR LEVERS', 'IDLE', [THR1, THR2], { move: true, hint: 'Pedestal, thrust levers: both back to IDLE.', why: 'A relight needs idle: the engine then settles at a stable idle and cannot surge.' }),
-      A('ENG MODE SEL', 'IGN', ENG_MODE, { pos: 'IGN', hint: 'Pedestal: ENG MODE selector to IGN/START.', why: 'Continuous ignition on both engines.' }),
-      N('OPT RELIGHT SPD....300KT'),
-      Q('Why is an optimum relight speed flown?', 'The airflow turns the engines fast enough to compress the air for a relight', ['It is the best glide speed', 'It keeps the RAT above its minimum speed', 'It is the maximum speed with the gear down'],
-        'A windmilling engine has no starter help: only the speed of the air through it makes the compression needed to light the fuel.'),
-      N('.IF NO ENG RELIGHT AFTER 30S:', 'w'),
-      A('ENG MASTER 1+2', 'OFF THEN ON', [ALL_ENG_FAIL_M1, ALL_ENG_FAIL_M2], { reset: true, sel: false, hint: 'Pedestal ENG panel: lift both ENG MASTER levers to OFF, wait about 30 s, then back to ON.', why: 'OFF for 30 s ventilates the engines of residual fuel, then both are tried together.' }),
-      Q('Why leave the masters OFF for 30 s between attempts?', 'To clear unburnt fuel, which could cause a stall, an EGT overlimit or a tailpipe fire', ['To let the RAT speed up', 'To let the FADEC load the nav database', 'To cool the starter'],
-        'Fuel left in the combustion chamber from the last try makes the next light-up rough or dangerous.'),
-      N('.IF NO RELIGHT BELOW FL200:', 'w'),
-      A('ENG MASTER 1+2', 'OFF', [ALL_ENG_FAIL_M1, ALL_ENG_FAIL_M2], { pos: 'OFF', hint: 'Pedestal ENG panel: both ENG MASTER levers OFF.', why: 'Ventilate again before the starter-assisted attempt.' }),
-      A('APU', 'START', [APU_MASTER, APU_START], { hint: 'Overhead APU panel: MASTER SW ON, then START.', why: 'The APU gives power and, with its bleed, starter air.' }),
-      A('APU BLEED', 'ON', ALL_ENG_FAIL_ABLEED, { sel: true, hint: 'Overhead AIR COND panel: APU BLEED ON.', why: 'The APU bleed drives the engine starter.' }),
-      A('ENG MASTER 1', 'ON', ALL_ENG_FAIL_M1, { pos: 'ON', hint: 'Pedestal ENG panel: ENG MASTER 1 to ON, engine 2 stays OFF.', why: 'One engine at a time: the APU bleed has air for only one starter.' }),
+      A('EMER ELEC PWR MAN ON', 'PRESS', ALL_ENG_FAIL_EMER, { press: true, hint: 'Overhead EMER ELEC PWR panel: MAN ON is guarded, lift the guard and press it.', why: 'It makes sure the RAT comes out and the emergency generator is connected.' }),
+      Q('What is the purpose of the ECAM procedure for ALL ENGINES FAILURE?', 'To secure the RAT extension and the emergency generator connection', ['To relight both engines in sequence', 'To prepare the ditching', 'To restore the packs and the cabin pressure'],
+        'The relight and landing steps are in the QRH paper procedure. The ECAM only has to guarantee electrical and hydraulic power first.'),
+      N('OPT RELIGHT SPD....280/.77'),
+      A('APU (BELOW FL 250)', 'START', [APU_MASTER, APU_START], { hint: 'Overhead APU panel: MASTER SW ON, then START.', why: 'The APU gives power and, below FL 200, the bleed for a starter-assisted relight.' }),
+      A('THR LEVERS', 'IDLE', [THR1, THR2], { pos: 'IDLE', hint: 'Pedestal, thrust levers: both back to IDLE.', why: 'A relight needs idle: the engine settles at a stable idle and cannot surge.' }),
+      A('FAC 1', 'OFF THEN ON', FAC1, { reset: true, sel: false, hint: 'Overhead FLT CTL panel: FAC 1 OFF, then ON again.', why: 'It brings back the characteristic speeds on the PFD and the rudder trim.' }),
+      N('GLDG DIST: 2NM/1000FT'),
+      N('DIVERSION.....INITIATE'),
+      N('ALL ENG FAIL PROC....APPLY'),
+      Q('Why is the optimum relight speed flown?', 'The airflow keeps the engines turning fast enough for a relight and stops the core locking', ['It is the best glide speed', 'It keeps the RAT above its minimum speed', 'It is the maximum speed with the gear down'],
+        'A windmilling engine has no starter help: only the air through it makes the compression to relight. At high power, slower speeds can lock the core.'),
+      T('QRH ALL ENG FAIL, if relight can be attempted: set the ENG MODE selector to IGN.', { ctl: ENG_MODE, pos: 'IGN' }, 'Continuous ignition on both engines.'),
+      T('Windmill relight, approaching or below FL 300: set ENG MASTER OFF (engine 1).', { ctl: ALL_ENG_FAIL_M1, pos: 'OFF' }, 'OFF for 30 s drains the engines before the try.'),
+      T('Windmill relight, approaching or below FL 300: set ENG MASTER OFF (engine 2).', { ctl: ALL_ENG_FAIL_M2, pos: 'OFF' }, 'Same for engine 2.'),
+      T('After 30 s, set ENG MASTER back to ON (engine 1).', { ctl: ALL_ENG_FAIL_M1, pos: 'ON' }, 'Both engines are tried together. Windmill attempts can be repeated until the APU bleed is available.'),
+      T('After 30 s, set ENG MASTER back to ON (engine 2).', { ctl: ALL_ENG_FAIL_M2, pos: 'ON' }, 'Same for engine 2.'),
+      Q('Why leave the masters OFF for 30 s between attempts?', 'To drain the unburnt fuel from the engine before the next try', ['To let the RAT speed up', 'To let the FADEC load the nav database', 'To cool the starter'],
+        'Fuel left from the last try makes the next light-up rough: a stall, an EGT overlimit or a tailpipe fire.'),
+      T('If the windmill relight fails, below FL 200: ENG MASTER OFF again (engine 1).', { ctl: ALL_ENG_FAIL_M1, pos: 'OFF' }, 'Drain the engines before the starter-assisted attempt, flown at green dot speed.'),
+      T('If the windmill relight fails, below FL 200: ENG MASTER OFF again (engine 2).', { ctl: ALL_ENG_FAIL_M2, pos: 'OFF' }, 'Same for engine 2.'),
+      T('APU BLEED ON (overhead AIR COND panel).', { ctl: ALL_ENG_FAIL_ABLEED, sel: true }, 'The APU bleed drives the engine starter.'),
+      T('ENG MASTER 1 ON: one engine at a time.', { ctl: ALL_ENG_FAIL_M1, pos: 'ON' }, 'The APU bleed has air for only one starter.'),
       Q('Why start only one engine on APU bleed?', 'APU bleed pressure is enough for one starter at a time', ['The other engine has no ignition', 'The RAT cannot power two FADECs', 'Both masters ON at once locks the starters'],
-        'Trying both together at once starves both starters and both relights fail.')
+        'Trying both together starves both starters and both relights fail.')
     ],
-    sts: { left: [['MIN RAT SPEED.....140 KT', 'c'], ['FUEL GRVTY FEED', 'c'], ['LDG DIST PROC......APPLY', 'c'], ['', 'c'], ['ALTN LAW : PROT LOST', 'g']], inop: ['F/CTL PROT', 'AP 1+2', 'A/THR', 'REVERSER 1+2', 'ANTI SKID', 'N/W STRG'] },
-    statusQ: Q('If both engines stay out, what is the next step?', 'Prepare an emergency landing with all engines failed, using the RAT and the best glide speed', ['Climb to relight speed', 'Switch off the APU', 'Turn the RAT off'],
-      'With no engine the aircraft is a glider: pick a field and fly the best glide speed.')
+    sts: { left: [['MIN RAT SPEED.....140 KT', 'c'], ['MAX SPEED.......320/.77', 'c'], ['MAX BRK PR.......1000 PSI', 'c'], ['MANEUVER WITH CARE', 'c'], ['FUEL GRVTY FEED', 'c'], ['AVOID NEGATIVE G FACTOR', 'c'], ['', 'c'],
+      [' -FOR LDG.....USE FLAP 2', 'c'], [' .WHEN CONF 2 AND VAPP:', 'w'], [' -L/G GRVTY EXTN....AS RQRD', 'c'], ['', 'c'],
+      ['ALTN LAW : PROT LOST', 'g'], ['WHEN L/G DN : DIRECT LAW', 'g'], ['BRK Y ACCU PR ONLY', 'g'], ['SLATS SLOW', 'g'], ['FLS LIMITED TO F-APP + RAW', 'g']],
+      inop: ['G+Y HYD', 'R AIL', 'IR 2+3', 'ELAC 2', 'YAW DAMPER', 'A/THR', 'F/CTL PROT', 'REVERSER 1+2', 'RA 1+2', 'SEC 2+3', 'A/CALL OUT', 'FUEL PUMPS', 'STABILIZER', 'ADR 2+3', 'SPLR 1+2+4+5', 'FLAPS', 'AP 1+2', 'ANTI SKID', 'N/W STEER', 'L/G RETRACT', 'AUTO BRK', 'CAB PR 1+2', 'CAT 2', 'PACK 1+2'] },
+    statusQ: Q('At landing gear extension, what happens to the flight controls?', 'They revert to direct law in pitch as well as in roll', ['They stay in alternate law', 'The autopilot takes over', 'The flaps extend by themselves'],
+      'That is why the STATUS asks for the gear only in CONF 2 and at VAPP: the aircraft is then already trimmed for the approach.')
   };
   // DRAFT END all-eng-fail
   // DRAFT BEGIN engine-malfunctions
   var ENGINE_MALFUNCTIONS_ENGM1 = ['ENGPED', 'ENG MASTER 1', 1];
+  // Source: FCOM PRO-ABN-ENG (Nov 2021) [QRH] ENG 1(2) STALL (in-flight, abnormal-parameters branch); the ENG SHUT DOWN procedure and its STATUS/INOP lines are not in this slice, they stay as drafted
   DRILLS['engine-malfunctions'] = {
     title: 'ENG 1 STALL', name: 'ENGINE MALFUNCTIONS (ENG 1 STALL)', sysWord: 'ENG', level: 2, sd: 'ENG', phase: 'Cruise · FL350',
-    brief: 'DRAFT (not checked against the FCOM): In cruise, engine 1 stalls. There are bangs, N1 and EGT swing, and the engine does not recover.',
+    brief: 'FCOM: In cruise, engine 1 stalls. There are bangs, N1 and EGT swing, and the engine does not recover.',
     learn: ['A stall is a disturbed airflow in the compressor. The usual signs are bangs, a rise in EGT, and N1 or N2 that fluctuate or fall.',
       'Idle often lets the stall clear. If the parameters stay abnormal at idle, the engine is shut down so it cannot be damaged further.',
       'The thrust lever and the ENG MASTER are critical actions: the PF and PM check together that they have the right engine before moving them.'],
@@ -1917,7 +2637,7 @@
       Q('Why is the thrust lever brought back to idle first?', 'It reduces the load on the compressor so the stall can clear', ['It shuts the fuel valves of the engine', 'It stops the autothrust from disconnecting', 'It resets the FADEC'],
         'Idle lowers airflow demand and fuel flow. If the parameters return to normal, the engine can be kept running. Only an ENG MASTER OFF closes the fuel valves.'),
       N('ENG 1 PARAMETERS.....CHECK', 'c'),
-      N('.IF STALL PERSISTS :', 'w'),
+      N('.IF ABNORMAL ENG PARAMETERS :', 'w'),
       A('ENG MASTER 1', 'OFF', ENGINE_MALFUNCTIONS_ENGM1, { pos: 'OFF', hint: 'Pedestal, ENG panel: lift the lever and put ENG MASTER 1 to OFF, after the PF and PM confirm engine 1.',
         fx: function (s) { var e = s.eng[0]; e.running = false; e.master = false; e.n1 = 14; e.n2 = 22; e.egt = 380; e.ff = 0; e.vib1 = 0; e.vib2 = 0; },
         why: 'The fuel valves close and the engine winds down.' }),
@@ -1962,12 +2682,13 @@
   };
   // DRAFT END abn-non-std-eng-start
   // DRAFT BEGIN c-b-tripped
+  // Source: FCOM PRO-ABN-ELEC (Nov 2021) [QRH] C/B TRIPPED (reset rules); the E/WD lines, SD and STATUS are not in the FCOM text: still to come from the owner's screenshots
   DRILLS['c-b-tripped'] = {
     title: 'C/B TRIPPED', sysWord: 'C/B', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
-    brief: 'DRAFT (not checked against the FCOM): In cruise, a monitored (green-collared) circuit breaker pops and the ECAM shows C/B TRIPPED. There is no failure of its own to fly: the crew finds the breaker on the aft overhead panel and decides whether a reset is allowed.',
+    brief: 'In cruise, a monitored (green-collared) circuit breaker pops and the ECAM shows C/B TRIPPED. There is no failure of its own to fly: the crew finds the breaker on the aft overhead panel and decides whether a reset is allowed.',
     learn: ['A circuit breaker opens on an overcurrent to protect the wiring from heat or a short circuit. Only the green-collared ones are watched by the ECAM; a black-collared breaker can pop with no alert at all.',
       'Re-closing a breaker is not the same as switching a system off and on. It cuts and restores the power, so it reloads the equipment and can hide a wiring fault or start a fire again.',
-      'In flight, a tripped breaker is left alone unless the QRH reset table allows a reset or the system is needed for safety. Never reset one that popped together with smoke, a burning smell or a fire warning.'],
+      'In flight, a tripped breaker is left alone unless the captain judges that closing it is needed to continue the flight safely, and then only one attempt is made. On the ground, never close a fuel pump breaker; any other one only in agreement with maintenance and once the cause is known. Never close one that popped together with smoke, a burning smell or a fire warning.'],
     setup: function (s) { s.elec.dcEss = true; },
     lights: [],
     memo: [],
@@ -1977,14 +2698,14 @@
       N('ROW D : PITOT 1 (D2)'),
       T('Open the aft overhead circuit breaker panel to find the breaker.', { panel: 'CB' },
         'The aft overhead panel holds the breakers in rows HA to A and columns 1 to 14. Rows and columns are the address the ECAM quotes.'),
-      Q('Why must the crew look at what the breaker feeds before touching it?', 'A reset is only allowed in the cases the QRH lists, and some systems must never be reset in flight', ['Every breaker must be reset at once to clear the alert', 'The ECAM resets it by itself after one minute', 'Only the F/O is allowed to touch the panel'],
-        'The reset table says which breakers can be closed, how many times and whether in flight. Where it is silent, the breaker stays as it is.'),
+      Q('In flight, when may the crew close a tripped breaker?', 'Only if the captain judges it necessary for the safe continuation of the flight, and just once', ['Always, at once, to clear the alert', 'Twice, with a minute between attempts', 'Never, even if the flight depends on it'],
+        'The default is to leave it open. A single attempt is allowed only when the captain decides the system is needed to carry on safely.'),
       Q('The breaker popped with a burning smell in the cabin. What do you do?', 'Leave it open and handle the smoke, never reset it', ['Reset it once to see if the smell goes away', 'Reset it twice, then leave it', 'Reset it after pulling the neighbouring breakers'],
         'An overload with a burning smell points to a real wiring fault. Closing the breaker again could restart the heating and make the fire worse.'),
       Q('Which breakers are watched by the ECAM?', 'Only the green-collared ones', ['All of them on the aft overhead panel', 'Only those in the avionics bay', 'Only the ones feeding the engines'],
         'A black-collared breaker can open with no alert, which is why the colour of the collar matters when you look for the cause.'),
-      Q('What is the difference between a system reset and re-closing a breaker?', 'Pulling the breaker removes all power, so it is a hard reset that reloads the system', ['None, they do the same thing', 'The breaker only resets the display', 'The breaker reset keeps the system powered'],
-        'Switching a system off and on uses its own control. Pulling and pushing its breaker isolates it completely, which is why it needs the reset table first.')
+      Q('On the ground, which tripped breaker must never be closed again?', 'The breaker of a fuel pump, of any tank', ['The breaker of a galley oven', 'The breaker of a cabin reading light', 'Any breaker on the aft overhead panel'],
+        'A fuel pump running on a fault inside a tank is an ignition risk. Other breakers can be closed on the ground only in agreement with maintenance and once the cause is known.')
     ],
     seq: [
       { lines: [], memo: [], sd: 'STS', sts: { left: [], inop: [] },
@@ -1994,6 +2715,294 @@
     ]
   };
   // DRAFT END c-b-tripped
+  // FCOM BEGIN elec-a (FCOM PRO-ABN-ELEC, Nov 2021): the ELEC alerts AC BUS 1 to DC BUS 2
+  var ELECA_ACESS = ['ELEC', 'AC ESS\nFEED', 1], ELECA_APUGEN = ['ELEC', 'APU\nGEN', 1], ELECA_BAT1 = ['ELEC', 'BAT 1', 1], ELECA_ATC = ['ATC', 'ATC SYS', 1], ELECA_AIRDATA = ['SWITCHING', 'AIR DATA', 1];
+  // Source: FCOM PRO-ABN-ELEC (Nov 2021) ELEC AC BUS 1 FAULT; INOP SYS lines, secondary failures (*AVNCS VENT, *HYD, *FUEL, *F/CTL) and the ENG 1 EPR MODE FAULT (IAE only) still to come from the owner's screenshots
+  DRILLS['elec-ac-bus1'] = {
+    title: 'ELEC AC BUS 1 FAULT', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: In cruise, AC bus 1 is no longer supplied. On this aircraft the AC ESS bus switches to AC bus 2 by itself, so the avionics ventilation is the only thing to configure.',
+    learn: ['AC bus 1 normally feeds the AC ESS bus and, through TR 1, the DC ESS bus. Without the automatic switching, both essential buses would be lost with it.',
+      'With the avionics fans short of power, the ventilation is put in its closed circuit: the air conditioning adds air to the avionics air instead.',
+      'Because the failure changes how the aircraft flies and burns fuel, the fuel predictions of the FMS cannot be trusted.'],
+    setup: function (s) { s.elec.ac[0] = false; s.elec.acEssFeed = 'altn'; },
+    lights: [],
+    memo: [],
+    steps: [
+      MASTER,
+      A('BLOWER', 'OVRD', BLOWER, { hint: 'Overhead VENTILATION panel: BLOWER to OVRD.', why: 'The avionics ventilation goes to its closed circuit, with air conditioning air added.' }),
+      N('FUEL CONSUMPT INCRSD'),
+      N('FMS PRED UNRELIABLE'),
+      Q('Why does the ECAM add FMS PRED UNRELIABLE?', 'The failure changes the aircraft performance, so the predicted fuel and times are not valid', ['The FMGCs have lost their data base', 'The GPS signal is lost', 'The fuel quantity indication is lost'],
+        'The crew ignores the FMS fuel predictions and uses the fuel penalty factor from the QRH table instead.')
+    ],
+    seq: [
+      { lines: [N('WHEEL N.W. STEER FAULT', 'a', { word: 'WHEEL' })], memo: [], sd: 'ELEC',
+        text: 'The associated procedure WHEEL N.W. STEER FAULT follows: nose wheel steering is lost with the bus.', note: 'AC BUS 1 FAULT cleared. The associated alert is shown.' },
+      { lines: [], memo: [], sd: 'STS',
+        sts: { left: [['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['CAB ZONE AT FIXED TEMP', 'g'], ['SLATS SLOW', 'g'], ['CAT 2 ONLY', 'g']], inop: [] },
+        text: 'STATUS: the landing distance procedure applies, with the other lines listed. The INOP SYS list is shown by the owner\'s screenshots later.', note: 'All alerts cleared. STATUS is shown.',
+        q: Q('Why is CAT 2 ONLY on STATUS?', 'Some systems needed for an autoland are lost with the bus', ['The runway lights are lost', 'The ILS is lost', 'The crew oxygen is lost'],
+          'With these systems out, the aircraft cannot be used for CAT 3 approaches, only for CAT 2 or worse.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-ELEC (Nov 2021) ELEC AC BUS 2 FAULT; the ATC/XPDR line is a note (SYS 1 is already selected); INOP SYS lines and secondary failures (*AVNCS VENT, *FUEL) still to come from the owner's screenshots
+  DRILLS['elec-ac-bus2'] = {
+    title: 'ELEC AC BUS 2 FAULT', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: In cruise, AC bus 2 is no longer supplied. The avionics extract fan is lost, so the ventilation is put in the closed circuit, and the transponder stays on system 1.',
+    learn: ['AC bus 2 feeds the F/O side and the second system of many units: ADR 2, FWC 2, LGCIU 2, the yellow electric pump and one transponder.',
+      'The extract fan of the avionics ventilation loses its supply, so the extract is overridden and the air conditioning adds air to the avionics air.',
+      'The transponder is kept on system 1 because system 2 is on the failed bus.'],
+    setup: function (s) { s.elec.ac[1] = false; },
+    lights: [],
+    memo: [],
+    steps: [
+      MASTER,
+      A('EXTRACT', 'OVRD', EXTRACT, { hint: 'Overhead VENTILATION panel: EXTRACT to OVRD.', why: 'The avionics ventilation goes to its closed circuit, with air conditioning air added.' }),
+      N('ATC/XPDR..............SYS 1'),
+      Q('Why is the transponder kept on SYS 1?', 'Transponder 2 is supplied by the failed AC bus 2', ['Transponder 1 has the better range', 'SYS 2 is reserved for the F/O', 'It is the only one that works with TCAS'],
+        'After a bus loss, always use the unit that is still supplied; the ATC panel selector shows which system is in use.')
+    ],
+    seq: [
+      { lines: [N('L/G LGCIU 2 FAULT', 'a', { word: 'L/G' })], memo: [], sd: 'ELEC',
+        text: 'The associated procedure L/G LGCIU 2 FAULT follows: LGCIU 2 is on the failed bus.', note: 'AC BUS 2 FAULT cleared. The associated alert is shown.' },
+      { lines: [], memo: [], sd: 'STS',
+        sts: { left: [['ENG 2 APPR IDLE ONLY', 'g'], ['PACK 2 AT FIXED TEMP', 'g'], ['FLS: F-APP+RAW ONLY', 'g']], inop: [] },
+        text: 'STATUS: engine 2 stays at approach idle only, and pack 2 gives a fixed temperature. The INOP SYS list comes later from the owner\'s screenshots.', note: 'All alerts cleared. STATUS is shown.',
+        q: Q('What happens to the temperature of pack 2 here?', 'The pack 2 controller is lost, so the pack anti-ice valve holds its outlet at a fixed temperature', ['Pack 2 shuts down', 'The temperature follows the cockpit selector', 'The trim air valves close'],
+          'The outlet settles between about 5 and 30 degrees C within a few minutes, and the cabin temperature is no longer controlled in the normal way.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-ELEC (Nov 2021) ELEC AC ESS BUS FAULT; INOP SYS list from the FCOM (items on the failed bus), colours to be checked against the owner's screenshots
+  DRILLS['elec-ac-ess-bus-fault'] = {
+    title: 'ELEC AC ESS BUS FAULT', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: In cruise, the AC ESS bus is lost. Switch its feed to AC bus 2, and move the transponder to system 2.',
+    learn: ['The AC ESS bus is normally fed from AC bus 1. The AC ESS FEED pushbutton in ALTN changes the supply to AC bus 2.',
+      'Even with the feed changed, STATUS still lists items on the Captain side (ADR 1, the CAPT PFD and ND, ATC 1) as inoperative.',
+      'The transponder follows the working side: after the feed change, SYS 2 is selected.'],
+    setup: function (s) { s.elec.acEss = false; },
+    lights: [ELECA_ACESS],
+    memo: [],
+    steps: [
+      MASTER,
+      A('AC ESS FEED', 'ALTN', ELECA_ACESS, { clears: true, fx: function (s) { s.elec.acEss = true; s.elec.acEssFeed = 'altn'; }, hint: 'Overhead ELEC panel: AC ESS FEED to ALTN.', why: 'AC bus 2 now supplies the AC ESS bus and, through the transformer rectifier, the DC ESS bus.' }),
+      Q('What does AC ESS FEED to ALTN do?', 'It supplies the AC ESS bus from AC bus 2', ['It supplies it from the emergency generator', 'It supplies it from the batteries', 'It shuts the AC ESS bus down for good'],
+        'ALTN changes the source from AC bus 1 to AC bus 2, so everything that can be restored comes back.'),
+      A('ATC/XPDR', 'SYS 2', ELECA_ATC, { pos: '2', hint: 'Pedestal ATC panel: ATC SYS selector to 2.', why: 'Transponder 1 is on the lost bus.' })
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS',
+        sts: { left: [], inop: ['ADR 1', 'CAPT PITOT', 'SDAC 1', 'GPWS', 'RUD TRIM 1', 'LS 1', 'CAPT AOA', 'FWC 1', 'GPWS TERR', 'RUD TRV LIM 1', 'ATC 1', 'GPS 1', 'CAT 2', 'DMC 1', 'YAW DAMPER 1', 'GLS AUTOLAND'] },
+        text: 'STATUS: the INOP SYS column lists what stays lost. The FCOM warns that only part of this list may be lost if just a sub bus failed.', note: 'All alerts cleared. STATUS is shown.',
+        q: Q('Why can a smaller part of the INOP SYS list be lost?', 'The failure may be on a sub bus only, so only some of the listed items are off', ['The list is for a different aircraft type', 'The crew can restore items with the CLR key', 'Only the Captain-side items count'],
+          'The alert comes on when the bus is unsupplied; a sub bus fault gives the same message with fewer systems out.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-ELEC (Nov 2021) ELEC AC ESS BUS ALTN (crew awareness; no STATUS in the FCOM) and ELEC AC ESS BUS SHED
+  DRILLS['elec-ac-ess-bus-alt'] = {
+    title: 'ELEC AC ESS BUS ALTN', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: In cruise, the AC ESS bus is fed from AC bus 2 although the AC ESS FEED pushbutton is on normal. No action: crew awareness.',
+    learn: ['This alert comes when the AC ESS bus has changed to AC bus 2 by itself, with the pushbutton still at NORM.',
+      'It follows a loss of AC bus 1 on aircraft with automatic AC ESS feed switching.',
+      'It is the same state as selecting ALTN yourself, only the crew did not do it.'],
+    setup: function (s) { s.elec.ac[0] = false; s.elec.acEssFeed = 'altn'; },
+    lights: [],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What does the alert tell the crew?', 'The AC ESS bus is being fed from AC bus 2 although the pushbutton is on NORM', ['AC bus 2 has failed', 'The emergency generator is running', 'The AC ESS bus is lost'],
+        'Nothing is lost: the aircraft switched to the other supply by itself and the crew only has to know it.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS', sts: { left: [], inop: [] },
+        text: 'STATUS is normal: the FCOM shows nothing for this alert.', note: 'ECAM alert cleared. STATUS is shown.',
+        q: Q('Which bus must now be watched?', 'AC bus 2, since it is now the only supply of the essential buses', ['AC bus 1, which has recovered', 'The DC BAT bus only', 'The galley bus'],
+          'With AC bus 1 out, any further loss on AC bus 2 would put the aircraft on the emergency generator.') }
+    ]
+  };
+  DRILLS['elec-ac-ess-bus-shed'] = {
+    title: 'ELEC AC ESS BUS SHED', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: In cruise, the AC SHED ESS bus is not supplied. Move the transponder to system 2.',
+    learn: ['The AC SHED ESS bus hangs below the AC ESS bus and is dropped first when power is short.',
+      'ATC 1 is on it, so the transponder is changed to system 2.',
+      'The captain\'s angle of attack probe and its heating are also off this bus.'],
+    setup: function (s) { return s; },
+    lights: [],
+    memo: [],
+    steps: [
+      MASTER,
+      A('ATC/XPDR', 'SYS 2', ELECA_ATC, { pos: '2', hint: 'Pedestal ATC panel: ATC SYS selector to 2.', why: 'Transponder 1 is on the shed bus.' }),
+      Q('Why select SYS 2 on the transponder?', 'Transponder 1 is lost with the shed bus', ['Transponder 2 has the stronger signal', 'SYS 1 is for the ground only', 'To keep TCAS working'],
+        'With the shed bus unsupplied, the unit on it stops replying, so the other one is used.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS',
+        sts: { left: [], inop: ['CAPT AOA', 'ATC 1'] },
+        text: 'STATUS: the captain\'s AOA and transponder 1 are inoperative. The FCOM also lists MCDU 1, CVR and DME 1 among the other items that may be lost.', note: 'All alerts cleared. STATUS is shown.',
+        q: Q('Which other pilot-side item is lost on the shed bus?', 'The captain\'s angle of attack probe heating', ['The F/O\'s pitot probe', 'The blue hydraulic pump', 'The APU generator'],
+          'The heating of the Captain\'s AOA probe is on this bus, so the probe stays unheated.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-ELEC (Nov 2021) ELEC APU GEN FAULT; MAIN GALLEY is also INOP when only one generator is operating
+  DRILLS['elec-apu-gen-fault'] = {
+    title: 'ELEC APU GEN FAULT', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: With the APU running, its generator trips. The generator is reset once, and switched off if the reset fails.',
+    learn: ['The alert comes when the generator control unit trips the APU generator, or when the line contactor is open with the pushbutton ON.',
+      'Off then on resets the control unit. If the fault comes back, the generator stays off.',
+      'With both engine generators running the aircraft loses nothing but a spare; with only one generator the main galley is lost too.'],
+    setup: function (s) { s.elec.apu = true; s.elec.apuGen = false; },
+    lights: [ELECA_APUGEN],
+    memo: [],
+    steps: [
+      MASTER,
+      A('APU GEN', 'OFF THEN ON', ELECA_APUGEN, { reset: true, sel: false, hint: 'Overhead ELEC panel: APU GEN OFF, then ON again.', why: 'The reset tries to restore the generator control unit.' }),
+      Q('What does OFF then ON do on the generator pushbutton?', 'It resets the generator control unit', ['It restarts the APU', 'It transfers the load to the engine generators', 'It clears the FAULT light for good'],
+        'If the trip was a one-off, the generator comes back. If it trips again, it stays off.'),
+      N('.IF UNSUCCESSFUL :', 'w'),
+      A('APU GEN', 'OFF', ELECA_APUGEN, { clears: true, hint: 'Overhead ELEC panel: APU GEN OFF.', why: 'The failed generator is taken off line.' })
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS', sts: { left: [], inop: ['APU GEN'] },
+        text: 'STATUS: the APU generator is inoperative.', note: 'All alerts cleared. STATUS is shown.',
+        q: Q('When would MAIN GALLEY also be lost?', 'When only one generator is operating', ['Whenever the APU runs', 'Whenever BAT 1 is off', 'Only on the ground'],
+          'The galley is shed automatically if one generator has to feed both sides.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-ELEC (Nov 2021) ELEC BAT 1(2) FAULT, ELEC BAT 1(2) OFF and ELEC BCL 1(2) FAULT (crew awareness; STATUS lines from the FCOM, to be checked against the owner's screenshots)
+  DRILLS['elec-bat-fault'] = {
+    title: 'ELEC BAT 1 FAULT', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: In cruise, the charging current of battery 1 rises at an abnormal rate. The battery contactor opens by itself. No action: crew awareness.',
+    learn: ['The battery charge limiter opens the battery contactor when the charge current climbs too fast, so the battery protects itself.',
+      'The FAULT light shows on the BAT pushbutton, but no action is asked.',
+      'Without the battery connected, the APU cannot be started on batteries.'],
+    setup: function (s) { return s; },
+    lights: [ELECA_BAT1],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What does the aircraft do about the abnormal charge current?', 'The battery charge limiter opens the battery contactor by itself', ['The crew must pull the battery breaker', 'The generator is shed', 'The APU shuts down'],
+        'The protection is automatic. The crew only notes it, and the battery stays isolated.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS', sts: { left: [['APU BAT START NOT AVAIL', 'g']], inop: ['BAT 1'] },
+        text: 'STATUS: the battery is off, so a battery start of the APU is not available.', note: 'ECAM alert cleared. STATUS is shown.',
+        q: Q('What does APU BAT START NOT AVAIL mean?', 'The APU cannot be started on batteries; it needs the generators', ['The APU is on fire', 'The APU bleed is lost', 'The APU fuel pump is off'],
+          'An APU start needs battery power, and one battery has been taken out.') }
+    ]
+  };
+  DRILLS['elec-bat-off'] = {
+    title: 'ELEC BAT 1 OFF', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: A BAT pushbutton is at OFF with no failure detected. The alert is for crew awareness only.',
+    learn: ['The alert comes when a BAT pushbutton is set to OFF and nothing else is wrong.',
+      'OFF opens the battery line contactor; the hot bus stays powered.',
+      'Like the other battery alerts, it takes away the battery start of the APU.'],
+    setup: function (s) { return s; },
+    lights: [],
+    memo: [],
+    steps: [
+      MASTER,
+      T('Open the overhead ELEC panel to see the battery pushbuttons.', { panel: 'ELEC' },
+        'The BAT 1 and BAT 2 pushbuttons are side by side, between the two battery voltage readouts.'),
+      Q('When does ELEC BAT 1 OFF come on?', 'When the pushbutton is at OFF and no failure is detected', ['Only when the battery is flat', 'When the charge current is too high', 'When the DC BAT bus is lost'],
+        'A real battery failure gives BAT FAULT instead. OFF is only a selection.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS', sts: { left: [['APU BAT START NOT AVAIL', 'g']], inop: [] },
+        text: 'STATUS: APU BAT START NOT AVAIL.', note: 'ECAM alert cleared. STATUS is shown.' }
+    ]
+  };
+  DRILLS['elec-bcl-fault'] = {
+    title: 'ELEC BCL 1 FAULT', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: In cruise, battery charge limiter 1 fails. No action: crew awareness.',
+    learn: ['Each battery has a charge limiter that controls its charging and protects it.',
+      'With the limiter failed, the battery charge is not controlled; the aircraft carries on and the crew only notes the alert.',
+      'The APU cannot be started on batteries with this failure.'],
+    setup: function (s) { return s; },
+    lights: [],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What does a BCL fault take away from the crew?', 'The battery start of the APU', ['The generators', 'The AC ESS bus', 'The brake accumulator'],
+        'The limiter is part of the battery charging and the APU start depends on it.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS', sts: { left: [['APU BAT START NOT AVAIL', 'g']], inop: ['BCL 1'] },
+        text: 'STATUS: the limiter is inoperative and the battery start of the APU is not available.', note: 'ECAM alert cleared. STATUS is shown.' }
+    ]
+  };
+  // Source: FCOM PRO-ABN-ELEC (Nov 2021) ELEC DC BAT BUS FAULT (crew awareness); the ECB footnote and the other INOP items are in the FCOM
+  DRILLS['elec-dc-bat-bus'] = {
+    title: 'ELEC DC BAT BUS FAULT', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: In cruise, the DC BAT bus is not supplied. No action: crew awareness.',
+    learn: ['The DC BAT bus supplies items such as the APU ECB, the APU fire detection and the cargo fire extinguishing.',
+      'The aircraft keeps its normal AC and DC supplies; the loss is on the equipment that hangs on this bus.',
+      'A sub bus failure may give the same alert with only part of the list lost.'],
+    setup: function (s) { return s; },
+    lights: [],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('Which APU function is lost with the DC BAT bus?', 'The APU fire detection', ['The APU bleed valve', 'The APU door', 'The APU gauge on the overhead panel'],
+        'The ECB is not supplied and the fire detection of the APU goes with it, so the APU should not be used.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS', sts: { left: [['APU BAT START NOT AVAIL', 'g']], inop: ['APU FIRE DET'] },
+        text: 'STATUS: the APU electronic control box is no longer supplied.', note: 'ECAM alert cleared. STATUS is shown.' }
+    ]
+  };
+  // Source: FCOM PRO-ABN-ELEC (Nov 2021) ELEC DC BUS 1 FAULT; secondary failure *AVNCS VENT and INOP SYS colours still to come from the owner's screenshots
+  DRILLS['elec-dc-bus1'] = {
+    title: 'ELEC DC BUS 1 FAULT', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: In cruise, DC bus 1 is lost. Both the blower and the extract fan of the avionics ventilation are put to OVRD.',
+    learn: ['DC bus 1 takes the blower fan of the avionics ventilation with it, so both fans are overridden.',
+      'The air conditioning then supplies the avionics ventilation, which is exhausted overboard.',
+      'The Captain-side window heat, the left windshield heat and one set of brake system equipment are among the items lost.'],
+    setup: function (s) { s.elec.dc[0] = false; },
+    lights: [],
+    memo: [],
+    steps: [
+      MASTER,
+      A('BLOWER', 'OVRD', BLOWER, { hint: 'Overhead VENTILATION panel: BLOWER to OVRD.', why: 'The failed blower fan is overridden.' }),
+      A('EXTRACT', 'OVRD', EXTRACT, { hint: 'Overhead VENTILATION panel: EXTRACT to OVRD.', why: 'The extract fan is put to override too.' }),
+      Q('How are the avionics cooled after the two OVRD selections?', 'By air from the air conditioning, which is exhausted overboard', ['By ram air through the nose', 'By the cargo fans', 'They are not cooled at all'],
+        'The ventilation no longer recirculates: the air conditioning gives the flow and it is dumped outside.')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS',
+        sts: { left: [['CAB ZONE AT FIXED TEMP', 'g'], ['CAT 3 SINGLE ONLY', 'g']],
+          inop: ['ACP 3', 'L WSHLD HEAT', 'CAPT STAT heat', 'L WNDW HEAT', 'AVNCS VENT', 'GALLEY FAN', 'REVERSER 1', 'PACK 1 REGUL', 'BRAKES SYS 1', 'CAT 3 DUAL', 'STBY STAT heat', 'CTR TK PUMP 1', 'GND COOL', 'LAV DET'] },
+        text: 'STATUS: the cabin zone temperature goes to a fixed value, and only CAT 3 single can be used.', note: 'All alerts cleared. STATUS is shown.',
+        q: Q('Why is the cabin zone temperature fixed?', 'The primary zone controller channel, the galley fan and the pack 1 controller are lost', ['The trim air valves are open', 'The cockpit selector is stuck', 'The ram air is open'],
+          'These losses all come from DC bus 1, so the temperature is held at a set value.') }
+    ]
+  };
+  // Source: FCOM PRO-ABN-ELEC (Nov 2021) ELEC DC BUS 2 FAULT (DC ESS bus not failed); the DC ESS branch, INOP SYS list and secondary failures (*CAB PRESS, *FUEL, *WHEEL, *F/CTL) still to come from the owner's screenshots
+  DRILLS['elec-dc-bus2'] = {
+    title: 'ELEC DC BUS 2 FAULT', sysWord: 'ELEC', level: 2, sd: 'ELEC', phase: 'Cruise · FL350',
+    brief: 'FCOM: In cruise, DC bus 2 is lost. The air data source goes to F/O 3 and the barometric reference is checked, because one FCU channel is gone.',
+    learn: ['DC bus 2 feeds the F/O side and many second units: FAC 2, ELAC 2, SEC 2 and 3, FCU 2 and the yellow electric pump.',
+      'With one FCU channel lost, the barometric setting on the FCU and the PFD may disagree, so the crew cross-checks them.',
+      'If the DC ESS bus is also failed, the gear is extended by gravity: that branch is not shown here.'],
+    setup: function (s) { s.elec.dc[1] = false; },
+    lights: [],
+    memo: [],
+    steps: [
+      MASTER,
+      A('AIR DATA SWTG', 'F/O 3', ELECA_AIRDATA, { pos: 'F/O 3', hint: 'Pedestal SWITCHING panel: AIR DATA selector to F/O 3.', why: 'The F/O side takes its air data from ADR 3.' }),
+      N('BARO REF..............CHECK'),
+      Q('Why check the BARO REF?', 'One FCU channel is lost, so the FCU and PFD settings may not agree', ['The altimeters are lost', 'The ADRs are all lost', 'The radio altimeter is wrong'],
+        'Compare the baro setting on the FCU with the one on the PFD before relying on either.'),
+      N('FUEL CONSUMPT INCRSD'),
+      N('FMS PRED UNRELIABLE')
+    ],
+    seq: [
+      { lines: [], memo: [], sd: 'STS',
+        sts: { left: [['LDG DIST PROC......APPLY', 'c'], ['FUEL CONSUMPT INCRSD', 'c'], ['FMS PRED UNRELIABLE', 'c'], ['ENG 2 APPR IDLE ONLY', 'g'], ['BOTH PFD ON SAME FAC', 'g'], ['PACK 2 AT FIXED TEMP', 'g'], ['SLATS/FLAPS SLOW', 'g'], ['CAT 3 SINGLE ONLY', 'g']], inop: [] },
+        text: 'STATUS: landing distance procedure, approach idle on engine 2 only, slow slats and flaps, CAT 3 single only. The INOP SYS list comes from the owner\'s screenshots.', note: 'All alerts cleared. STATUS is shown.',
+        q: Q('Why BOTH PFD ON SAME FAC?', 'FAC 2 is lost, so both PFDs are fed from FAC 1', ['Both PFDs lose their data', 'The F/O PFD is off', 'ADR 3 feeds both'],
+          'FAC 2 is on the failed bus, so a single FAC supplies both sides.') }
+    ]
+  };
+  // FCOM END elec-a
   // DRAFT BEGIN pack-1-2-fault
   var PACK_1_2_FAULT_P1 = ['AIR', 'PACK 1', 1], PACK_1_2_FAULT_P2 = ['AIR', 'PACK 2', 1], PACK_1_2_FAULT_RAM = ['AIR', 'RAM AIR', 1];
   DRILLS['pack-1-2-fault'] = {
@@ -2246,42 +3255,51 @@
   };
   // DRAFT END stall-recovery-mem
   // DRAFT BEGIN unreliable-speed-mem
-  var UNRELIABLE_SPEED_MEM_FCU_AP = ['FCU', 'AP1', 1], UNRELIABLE_SPEED_MEM_FD = ['EFISL', 'FD', 1];
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) [MEM] UNRELIABLE SPEED INDICATION (memory items, flight path stabilised, affected ADR identification); the pitch/thrust tables are not drilled
+  var UNRELIABLE_SPEED_MEM_FCU_AP = ['FCU', 'AP1', 1], UNRELIABLE_SPEED_MEM_FD = ['EFISL', 'FD', 1], UNRELIABLE_SPEED_MEM_HEAT = ['ANTIICE', 'PROBE/\nWINDOW HEAT', 1];
   var UNRELIABLE_SPEED_MEM_ADR1 = ['ADIRS', 'ADR1', 1], UNRELIABLE_SPEED_MEM_ADR2 = ['ADIRS', 'ADR2', 1], UNRELIABLE_SPEED_MEM_ADR3 = ['ADIRS', 'ADR3', 1];
   DRILLS['unreliable-speed-mem'] = {
-    title: 'NAV IAS DISCREPANCY', name: 'UNRELIABLE SPEED [MEM]', sysWord: 'NAV', level: 2, sd: null, phase: 'Climb · FL120',
-    brief: 'DRAFT (not checked against the FCOM): climbing through FL120 in cloud, the speeds on the PFDs and the standby indicator no longer agree, and the speed does not match the pitch and thrust. The unreliable speed procedure starts with memory items.',
-    learn: ['Blocked or iced probes give wrong speeds that may all be wrong together, so a speed that looks normal is not proof. Compare pitch, thrust and the climb rate with what you expect.',
-      'The memory items come first: autopilot, flight directors and autothrust off, then fly a known pitch and thrust for the phase of flight. Below the thrust reduction altitude it is TOGA and 15 degrees; above it and below FL100, CLB and 10 degrees; above FL100, CLB and 5 degrees.',
-      'Only when the flight path is stable do you work out which ADR is wrong. If you cannot tell, and all are affected below FL250, switching all three ADRs off gives the Backup Speed Scale, which comes from angle of attack and does not use the air data.'],
+    title: 'UNRELIABLE SPEED [MEM]', level: 1, sd: null, phase: 'Climb · FL120',
+    brief: 'Climbing through FL120 in cloud, the speeds on the PFDs and the standby indicator no longer agree, and the speed does not match the pitch and thrust. If the safe conduct of the flight is affected, the unreliable speed procedure starts with the memory items.',
+    learn: ['Blocked or iced probes can give wrong speeds that agree with each other, so a speed that looks normal is not proof. Compare pitch, thrust and climb rate with what you expect.',
+      'The memory items come first: autopilot, flight directors and autothrust off, then a known pitch and thrust for the phase of flight. Below the thrust reduction altitude it is 15 degrees and TOGA; above it and below FL100, 10 degrees and CLB; above FL100, 5 degrees and CLB.',
+      'Only when the flight path is stable do you look for the faulty ADR: probe heat on, cross-check every speed source, then switch off the ADR that is wrong.',
+      'If you cannot tell which ADR is wrong, or all of them are, keep one ADR on and switch the other two off, so the flight control laws cannot accept two sources that agree and are both wrong.'],
     setup: function (s) { s.alt = 12000; s.phaseLabel = 'CLB'; },
-    lights: [],
-    memo: [{ t: 'USE BUSS', c: 'a' }],
     steps: [
-      MASTER,
-      N('MEMORY ITEMS: PF', 'w'),
-      A('AP 1+2', 'OFF', UNRELIABLE_SPEED_MEM_FCU_AP, { sel: false, hint: 'FCU: press AP1 to disconnect the autopilot.', why: 'The autopilot would follow the wrong speed.' }),
-      A('F/D 1+2', 'OFF', UNRELIABLE_SPEED_MEM_FD, { sel: false, hint: 'Glareshield, Captain EFIS panel: FD off (repeat on the F/O side in the aircraft).', why: 'The flight director bars are computed from the same bad data.' }),
-      Q('Why are the autopilot and flight directors switched off first?', 'They are driven by speed data that may be wrong', ['They are lost with the first ADR failure anyway', 'They stop the thrust levers moving', 'They would disconnect the BUSS later'],
-        'The autopilot and flight directors keep following whatever speed they receive. The crew flies by hand on known pitch and thrust instead.'),
-      N('A/THR......OFF', 'c'),
+      N('IF SAFE CONDUCT OF FLIGHT IMPACTED:', 'w'),
+      A('AP', 'OFF', UNRELIABLE_SPEED_MEM_FCU_AP, { sel: false, hint: 'FCU: press AP1 to disconnect the autopilot.', why: 'The autopilot would follow the wrong speed.' }),
+      N('A/THR......................OFF', 'c'),
+      A('FD', 'OFF', UNRELIABLE_SPEED_MEM_FD, { sel: false, hint: 'Glareshield, Captain EFIS panel: FD off (repeat on the F/O side in the aircraft).', why: 'The flight director bars are computed from the same bad data.' }),
+      Q('Why are the autopilot, flight directors and autothrust switched off first?', 'They are driven by speed data that may be wrong', ['They are lost with the first ADR failure anyway', 'They stop the thrust levers moving', 'They would disconnect the ADRs later'],
+        'The automatics keep following whatever speed they receive. The crew flies by hand on a known pitch and thrust instead.'),
+      N('PITCH/THRUST:', 'w'),
+      N('ABV FL100.............5° / CLB', 'c'),
       A('THR LEVERS', 'MOVE', [THR1, THR2], { move: true, hint: 'Pedestal, thrust levers: A/THR is off; set the thrust for the phase of flight (here CLB, above FL100).', why: 'Thrust is set by hand to the value for the phase of flight.' }),
       Q('Climbing above FL100 with the memory items, which pitch and thrust do you fly?', '5 degrees nose up and CLB thrust', ['15 degrees nose up and TOGA', '10 degrees nose up and idle', '2 degrees nose down and MCT'],
         'Above FL100 the table gives 5 degrees and CLB. Below the thrust reduction altitude it is 15 degrees and TOGA, and between that altitude and FL100 it is 10 degrees and CLB.'),
-      N('FLT PATH.....STABILIZE', 'w'),
-      N('SPD BRK, FLAPS: RETRACTED', 'w'),
-      Q('When do you stop using the memory items and look at the ADRs?', 'When the flight path is stable', ['As soon as the MASTER CAUT is cancelled', 'Only after the autopilot is back on', 'After the speed returns to normal on its own'],
-        'The first aim is a stable flight path at a safe pitch and thrust. Only then is there time to find the faulty source.'),
-      N('ADR 1+2+3 AFFECTED, BELOW FL250', 'w'),
-      A('ADR 1', 'OFF', UNRELIABLE_SPEED_MEM_ADR1, { hint: 'Overhead ADIRS panel: ADR 1 off.', why: 'ADR 1 no longer sends speed.' }),
-      A('ADR 2', 'OFF', UNRELIABLE_SPEED_MEM_ADR2, { hint: 'Overhead ADIRS panel: ADR 2 off.', why: 'ADR 2 no longer sends speed.' }),
-      A('ADR 3', 'OFF', UNRELIABLE_SPEED_MEM_ADR3, { hint: 'Overhead ADIRS panel: ADR 3 off.', why: 'With all ADRs off, the Backup Speed Scale replaces the speed tape.' }),
-      Q('What does the Backup Speed Scale use to show a speed?', 'Angle of attack and the aircraft state, not the ADR air data', ['The GPS ground speed', 'The standby airspeed indicator', 'The last good speed before the failure'],
-        'The BUSS is built from angle of attack and aircraft configuration, so it still works when the airspeeds from the pitot probes cannot be trusted.')
-    ],
-    sts: { left: [['USE BUSS', 'c'], ['ALTN LAW: PROT LOST', 'a'], ['MAX SPEED......320/.77', 'c']], inop: ['ADR 1+2+3', 'AP 1+2', 'A/THR', 'FD 1+2'] },
-    statusQ: Q('With all three ADRs off, which landing capability is left?', 'A manual approach: the autopilot and autothrust are lost', ['CAT 3 DUAL', 'CAT 2 with one autopilot', 'None: the aircraft cannot be landed'],
-      'The autopilot, autothrust and flight directors need air data. The crew flies a manual approach with the BUSS and the standby instruments.')
+      N('FLAPS...MAINTAIN CURRENT CONF', 'c'),
+      N('SPEEDBRAKES......CHECK RETRACTED', 'c'),
+      N('L/G..........................UP', 'c'),
+      N('WHEN FLIGHT PATH STABILIZED:', 'w'),
+      N('FLIGHT PATH......KEEP STABILIZED', 'c'),
+      N('RESPECT STALL WARNING', 'w'),
+      N('AFFECTED ADR IDENTIFICATION', 'w'),
+      A('PROBE/WINDOW HEAT', 'ON', UNRELIABLE_SPEED_MEM_HEAT, { hint: 'Overhead ANTI ICE panel, right side: PROBE/WINDOW HEAT ON.', why: 'Ice on a probe is the usual cause, so heat is forced on first.' }),
+      N('ALL SPEED INDICATIONS..X CHECK', 'c'),
+      Q('Why is the standby speed not a fully independent check against ADR 3?', 'ADR 3 and the standby indicator use the data of the same probe', ['The standby indicator is driven by the GPS', 'ADR 3 is always the faulty one', 'The standby indicator is only correct on the ground'],
+        'If both read the same blocked probe, they will agree and still be wrong. Compare all three ADR sources, the standby and the pitch and thrust.'),
+      N('IF AT LEAST ONE ADR CONFIRMED RELIABLE:', 'w'),
+      N('RELIABLE AIR DATA........USE', 'c'),
+      A('UNRELIABLE ADR pb(s)', 'OFF', UNRELIABLE_SPEED_MEM_ADR1, { hint: 'Overhead ADIRS panel: switch off the unreliable ADR (here ADR 1).', why: 'The faulty ADR no longer sends its data to the displays and the flight controls.' }),
+      N('IF AFFECTED ADR(S) CANNOT BE IDENTIFIED, OR ALL ADRs AFFECTED:', 'w'),
+      N('KEEP ONE ADR ON', 'c'),
+      Q('If you cannot tell which ADR is wrong, why do you switch two of the three ADRs off?', 'So the flight control laws cannot use two sources that agree but are both unreliable', ['To save electrical power', 'To make the standby instruments the master', 'To reset the ADIRUs for the approach'],
+        'Two blocked probes can give the same wrong value, and the computers would trust them. With one ADR left there is nothing to agree with.'),
+      N('FOR LANDING: USE FLAP 3', 'w'),
+      N('APP SPD..................VLS +10 KT', 'c'),
+      N('LDG DIST PROC..............APPLY', 'c')
+    ]
   };
   // DRAFT END unreliable-speed-mem
   // DRAFT BEGIN emer-descent-mem
@@ -2398,63 +3416,63 @@
   };
   // DRAFT END lg-gravity-extension
   // DRAFT BEGIN nav-ra-faults
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV RA 1 AND 2 FAULT (DUAL RA FAILURE); crew awareness, no E/WD actions; STATUS from the FCOM (optional-equipment lines left out); screenshots still to come
   DRILLS['nav-ra-faults'] = {
-    title: 'NAV RA 1+2 FAULT', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Descent · FL100',
-    brief: 'DRAFT (not checked against the FCOM): In the descent, both radio altimeters stop working. The crew must plan an approach without radio height, so no autoland and no automatic height callouts.',
-    learn: ['Each radio altimeter measures the real height above the ground, up to 2500 ft. Its value goes to the PFD, the autopilot and the GPWS.',
-      'With both lost, the PFD radio height is replaced by a flag, and the GPWS modes that need radio height do not work.',
-      'Autoland and the automatic callouts need radio height, so they are lost. The approach is flown with barometric height.'],
+    title: 'NAV RA 1 AND 2 FAULT', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Descent · FL100',
+    brief: 'In the descent, both radio altimeters stop working. The crew must plan an approach without radio height: no autoland, no automatic height callouts, and direct law once the gear is down.',
+    learn: ['Each radio altimeter measures the real height above the ground, up to 2500 ft. Its value goes to the PFD, the autopilot, the GPWS and the flight controls.',
+      'With both lost, the automatic callouts and the GPWS functions that need radio height are lost, and so is the windshear detection that depends on it.',
+      'The autopilot flare and touchdown are timed from radio height, so autoland and CAT 2 are lost. The approach is flown with barometric height.'],
     memo: [],
     steps: [
       MASTER,
-      N('NAV RA 1+2 FAULT', 'a', { word: 'NAV' }),
       Q('Both radio altimeters have failed. Which automatic function is lost?', 'Autoland, because the flare needs radio height',
         ['The autopilot in all modes', 'The ILS signal', 'Barometric altitude on the PFD'],
-        'The autopilot flare and touchdown are timed from radio height, so autoland is lost. The autopilot still flies the approach, but the pilot lands the aircraft by hand.')
+        'The autopilot flare and touchdown are timed from radio height, so autoland is lost. CAT 2 is listed as inoperative too.')
     ],
-    sts: { left: [['LDG DIST PROC......APPLY', 'c'], ['', 'c'], ['GPWS MODES 1 TO 5 LOST', 'g'], ['AUTO CALLOUT LOST', 'g']], inop: ['RA 1+2', 'CAT 2', 'CAT 3', 'AUTO CALLOUT'] },
-    statusQ: Q('Which approach types are no longer possible on STATUS?', 'CAT 2 and CAT 3, so only a non-precision or CAT 1 approach',
-      ['None: the ILS still works for all', 'Only CAT 3 DUAL', 'Only the RNAV approach'],
-      'CAT 2 and CAT 3 both depend on radio height for the decision height or alert height, so with RA 1+2 lost they appear under INOP SYS. The crew uses a barometric minimum.')
+    sts: { left: [['APPR PROC:', 'w'], [' -FOR LDG.....USE FLAPS 3', 'c'], [' -GPWS LDG FLAP 3.....ON', 'c'], ['APPR SPD : VREF + 10 KT', 'c'], ['LDG DIST PROC......APPLY', 'c'], ['WHEN L/G DN : DIRECT LAW', 'a']],
+      inop: ['RA 1+2', 'A/CALL OUT', 'GPWS', 'CAT 2', 'REAC W/S DET', 'TCAS'] },
+    statusQ: Q('What changes in the flight controls when the landing gear goes down?', 'They revert to direct law in pitch and roll',
+      ['Nothing: normal law stays', 'Only the rudder changes', 'The autopilot takes over the flare'],
+      'The STATUS line WHEN L/G DN : DIRECT LAW warns of it. Gear extension is the moment the law changes, so the crew expects a more direct feel for the landing.')
   };
   // DRAFT END nav-ra-faults
   // DRAFT BEGIN nav-ir-faults
-  var NAV_IR_FAULTS_IR1 = ['ADIRS', 'IR1', 1], NAV_IR_FAULTS_ATT = ['SWITCHING', 'ATT HDG', 1];
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV IR 1(2)(3) FAULT (IR 1 case); the TCAS and optional-equipment INOP lines are left out
+  var NAV_IR_FAULTS_IR1 = ['ADIRS', 'IR1', 1], NAV_IR_FAULTS_ATT = ['SWITCHING', 'ATT HDG', 1], NAV_IR_FAULTS_ATC = ['ATC', 'ATC SYS', 1];
   DRILLS['nav-ir-faults'] = {
-    title: 'NAV IR 1 FAULT', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise \u00b7 FL350',
-    brief: 'DRAFT (not checked against the FCOM): Cruising. Inertial reference 1 fails: the Captain\'s attitude and heading flags appear and the IR 1 FAULT light comes on. IR 2 and IR 3 are healthy.',
+    title: 'NAV IR 1 FAULT', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise · FL350',
+    brief: 'Cruising. Inertial reference 1 fails: the Captain\'s attitude and heading flags appear and the IR 1 FAULT light comes on. IR 2 and IR 3 are healthy.',
     learn: ['Each ADIRU has an air data part (ADR) and an inertial part (IR). An IR fault loses only attitude, heading and inertial position and speed for that side.',
-      'The IR 3 is the spare: the ATT HDG switching selector moves the Captain\'s or First Officer\'s displays onto it.',
-      'Switch the failed IR off with its pushbutton; the ADR on the same unit is separate and keeps working unless it has its own fault.'],
+      'IR 3 is the spare: the ATT HDG switching selector moves the Captain\'s or First Officer\'s displays onto it.',
+      'The transponder is switched to the system on the healthy side, so that it does not keep using data from the failed side.',
+      'If the alignment was only lost, the IR can sometimes be recovered in ATT mode (see IR ALIGNMENT IN ATT MODE).'],
     memo: [],
     lights: [NAV_IR_FAULTS_IR1],
     steps: [
       MASTER,
-      A('IR 1', 'OFF', [NAV_IR_FAULTS_IR1], { clears: true, hint: 'Overhead ADIRS panel: IR 1 pushbutton.', why: 'The failed unit stops sending bad attitude and heading data.' }),
-      Q('IR 1 has failed. Why is it switched OFF on the ADIRS panel?', 'To disconnect the faulty outputs so they cannot feed wrong data', ['To save battery power', 'To restart it in flight', 'To transfer the ADR to IR 3'],
-        'The IR pushbutton disconnects that unit\'s outputs from the users. The ADR part has its own pushbutton and is not affected by it.'),
-      A('ATT HDG', 'CAPT 3', [NAV_IR_FAULTS_ATT], { pos: 'CAPT 3', hint: 'Pedestal switching panel: ATT HDG selector to CAPT 3.', why: 'The Captain\'s PFD and ND now take attitude and heading from IR 3.' }),
+      A('ATT HDG SWTG', 'CAPT 3', [NAV_IR_FAULTS_ATT], { pos: 'CAPT 3', hint: 'Pedestal switching panel: ATT HDG selector to CAPT 3.', why: 'The Captain\'s PFD and ND now take attitude and heading from IR 3.' }),
       Q('After ATT HDG is set to CAPT 3, which source drives the Captain\'s attitude?', 'IR 3', ['IR 2', 'IR 1 in ATT mode', 'The standby horizon only'],
-        'CAPT 3 replaces the Captain\'s IR 1 by IR 3. The F/O stays on IR 2.')
+        'CAPT 3 replaces the Captain\'s IR 1 by IR 3. The F/O stays on IR 2.'),
+      A('ATC/XPDR', 'SYS 2', [NAV_IR_FAULTS_ATC], { pos: '2', hint: 'Pedestal ATC / TCAS panel: ATC SYS selector to 2.', why: 'Transponder 2 takes its data from the F/O side, which is still healthy.' }),
+      Q('Why is the transponder moved to system 2?', 'Transponder 1 is fed from the failed IR 1 side', ['Transponder 2 has a stronger signal', 'IR 3 only feeds transponder 2', 'To reset transponder 1'],
+        'The ECAM asks for the transponder on the side that still has good data. Transponder 1 depends on the Captain\'s side, which has just lost its IR.')
     ],
-    seq: [
-      { lines: [], memo: [], sd: 'STS', text: 'STATUS: review the switching selection and the inoperative systems.',
-        sts: { left: [['ATT HDG...CAPT ON 3', 'c']], inop: ['IR 1'] },
-        q: Q('Why must the ATT HDG selector stay in CAPT 3 and not also be put to F/O 3?', 'IR 3 can supply only one side at a time; both sides on it would lose independence',
-          ['IR 3 needs a manual alignment', 'F/O 3 disconnects the autopilots', 'It would reset IR 1'],
-          'IR 3 is a single spare unit. Selecting it for one pilot is enough; the other side stays on its own IR so that a wrong source can be noticed.') }
-    ]
+    sts: { left: [['IR MAY BE AVAIL IN ATT', 'g'], ['CAT 3 SINGLE ONLY', 'g']], inop: ['IR 1', 'CAT 3 DUAL', 'GPWS TERR'] },
+    statusQ: Q('What does "IR MAY BE AVAIL IN ATT" on STATUS tell the crew?', 'The IR may still give attitude and heading in ATT mode, with the heading entered by hand', ['The IR is back to full navigation by itself', 'IR 3 is aligned and in use', 'The ADR of the same unit is lost too'],
+      'If the IR lost only its alignment, selecting ATT mode and entering the heading can bring attitude and heading back, but not the full navigation data.')
   };
   // DRAFT END nav-ir-faults
   // DRAFT BEGIN nav-adr-faults
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV ADR 1(2)(3) FAULT (ADR 1 case); STATUS INOP lines from the FCOM text, screenshots still to come
   var NAV_ADR_FAULTS_ADR1 = ['ADIRS', 'ADR1', 1], NAV_ADR_FAULTS_SW = ['SWITCHING', 'AIR DATA', 1];
   DRILLS['nav-adr-faults'] = {
     title: 'NAV ADR 1 FAULT', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise · FL350',
-    brief: 'DRAFT (not checked against the FCOM): In cruise, air data reference 1 fails. The Captain\'s airspeed and altitude can no longer be trusted, and NAV ADR 1 FAULT appears.',
+    brief: 'In cruise, air data reference 1 fails. The Captain\'s airspeed and altitude can no longer be trusted, and NAV ADR 1 FAULT appears.',
     learn: [
       'Each ADIRU has an air data reference (ADR) part and an inertial reference (IR) part. The ADR gives airspeed, altitude, mach, angle of attack and temperature.',
-      'ADR 1 feeds the Captain\'s side, ADR 2 the F/O\'s side, and ADR 3 is the spare. A failed ADR is switched off at its pushbutton so it cannot feed bad data.',
-      'The AIR DATA switch on the switching panel moves one side to ADR 3. The IR part of the same unit is not affected by the ADR pushbutton.',
+      'ADR 1 feeds the Captain\'s side, ADR 2 the F/O\'s side, and ADR 3 is the spare. The AIR DATA switch on the switching panel moves one side to ADR 3.',
+      'The failed ADR is then switched off at its pushbutton so it cannot feed bad data. The IR part of the same unit is not affected by the ADR pushbutton.',
       'If two ADRs disagree and none is clearly at fault, the procedure is not this one: use the unreliable speed procedure.'
     ],
     setup: function () {},
@@ -2462,22 +3480,465 @@
     memo: [],
     steps: [
       MASTER,
-      A('ADR 1', 'OFF', NAV_ADR_FAULTS_ADR1, { clears: true, hint: 'Overhead ADIRS panel: ADR 1 pushbutton OFF.', why: 'The failed unit stops sending its data to the displays and the other systems.' }),
-      Q('Why is the faulty ADR switched off and not left on?', 'To stop it sending wrong air data to the displays and other systems', ['To save electrical power', 'To reset it for later use', 'To switch the Captain\'s PFD to the F/O'],
-        'A failed ADR can give plausible but wrong speed and altitude. Switching it off disconnects its output.'),
-      A('AIR DATA SWTG', 'CAPT ON 3', NAV_ADR_FAULTS_SW, { pos: 'CAPT 3', hint: 'Switching panel: AIR DATA to CAPT 3.', why: 'The Captain\'s side now takes its air data from ADR 3.' }),
+      A('AIR DATA SWTG', 'CAPT 3', NAV_ADR_FAULTS_SW, { pos: 'CAPT 3', hint: 'Switching panel: AIR DATA to CAPT 3.', why: 'The Captain\'s side now takes its air data from ADR 3.' }),
       Q('After AIR DATA is set to CAPT 3, which unit feeds the Captain\'s air data?', 'ADR 3', ['ADR 2', 'ADR 1, which stays on as back-up', 'The standby instruments only'],
-        'ADR 3 replaces the failed unit on the Captain\'s side. The F/O keeps ADR 2, so the two sides use different sources.')
+        'ADR 3 replaces the failed unit on the Captain\'s side. The F/O keeps ADR 2, so the two sides use different sources.'),
+      A('ADR 1 P/B', 'OFF', NAV_ADR_FAULTS_ADR1, { clears: true, hint: 'Overhead ADIRS panel: ADR 1 pushbutton OFF.', why: 'The failed unit stops sending its data to the displays and the other systems.' }),
+      Q('Why is the faulty ADR switched off and not left on?', 'To stop it sending wrong air data to the displays and other systems', ['To save electrical power', 'To reset it for later use', 'To switch the Captain\'s PFD to the F/O'],
+        'A failed ADR can give plausible but wrong speed and altitude. Switching it off disconnects its output.')
     ],
-    seq: [
-      { lines: [], memo: [], sd: 'STS',
-        sts: { left: [['SWTG AIR DATA CAPT ON 3', 'g']], inop: ['ADR 1'] },
-        text: 'STATUS: check what is lost and which switching is in use.', note: 'ECAM shows the STATUS page.',
-        q: Q('With AIR DATA on CAPT 3, what is lost if ADR 2 then fails?', 'The aircraft has no independent air data source left for the F/O\'s side', ['Nothing: ADR 1 returns', 'Only the F/O\'s radio altimeter', 'Only the autopilot'],
-          'ADR 1 is off and ADR 3 serves the Captain. A second failure leaves the F/O with no good source, and speed must be handled with the unreliable speed procedure.') }
-    ]
+    sts: { left: [['CAT 3 SINGLE ONLY', 'g']], inop: ['ADR 1', 'CAT 3 DUAL', 'GPWS'] },
+    statusQ: Q('With ADR 1 off and ADR 3 on the Captain\'s side, which landing capability is lost on STATUS?', 'CAT 3 DUAL: only CAT 3 SINGLE is left', ['CAT 1', 'All ILS approaches', 'Nothing: ADR 3 is a full replacement'],
+      'A dual-fail-operational approach needs both sides on their own units. The STATUS lists CAT 3 DUAL as inoperative and leaves CAT 3 SINGLE.')
   };
   // DRAFT END nav-adr-faults
+  // FCOM PRO-ABN-NAV, OVERSPEED and RECORDER (Nov 2021): drills added from the owner's FCOM text. STATUS/INOP lines come from the FCOM
+  // text only (optional-equipment lines left out) and are still to be checked against the owner's screenshots.
+  var FN_ADR1 = ['ADIRS', 'ADR1', 1], FN_ADR2 = ['ADIRS', 'ADR2', 1], FN_ADR3 = ['ADIRS', 'ADR3', 1], FN_IR1 = ['ADIRS', 'IR1', 1], FN_IR2 = ['ADIRS', 'IR2', 1];
+  var FN_AIR = ['SWITCHING', 'AIR DATA', 1], FN_ATT = ['SWITCHING', 'ATT HDG', 1], FN_ATC = ['ATC', 'ATC SYS', 1];
+  // The F/CTL ALTN LAW alert and the STATUS page that follow the dual ADR and IR drills.
+  function FN_ALTN(q) {
+    return { lines: [N('F/CTL ALTN LAW', 'a', { word: 'F/CTL', boxed: true }), N('     (PROT LOST)', 'a'), N('MAX SPEED........320 KT')], memo: [], sd: 'F/CTL',
+      text: 'F/CTL ALTN LAW: the associated alert follows. Pitch is in alternate law without protections.', note: 'The next alert is F/CTL ALTN LAW.', q: q };
+  }
+  function FN_STS(left, inop, q) { return { lines: [], memo: [], sd: 'STS', sts: { left: left, inop: inop }, text: 'STATUS: review the limits, the approach procedure and the inoperative systems.', q: q }; }
+  var FN_LAW_APPR = [['APPR PROC:', 'w'], [' -FOR LDG.....USE FLAP 3', 'c'], [' -GPWS LDG FLAP 3.....ON', 'c'], ['APPR SPD : VREF + 10 KT', 'c'], ['LDG DIST PROC......APPLY', 'c'], ['ALTN LAW : PROT LOST', 'a'], ['WHEN L/G DN : DIRECT LAW', 'a']];
+  var FN_LAW_Q = Q('Why does the STATUS ask for FLAP 3 and not CONF FULL for landing?', 'CONF FULL would degrade the handling in this reduced law', ['FLAP 3 gives a shorter landing distance', 'FULL flaps are not available with ADR or IR faults', 'FLAP 3 re-arms the protections'],
+    'The flight controls are in alternate law without protections and go to direct law with the gear down. The FCOM says not to select CONF FULL, so as not to degrade the handling qualities.');
+
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) [QRH] ADR 1+2+3 FAULT
+  DRILLS['nav-adr-123-fault'] = {
+    title: 'NAV ADR 1+2 FAULT', name: 'ADR 1+2+3 FAULT', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: all three air data references fail. The ECAM shows only the dual ADR alerts. Airspeed and altitude on the main displays are lost, so the crew switches the ADRs off and flies with the standby instruments.',
+    learn: ['With all three ADRs lost, ECAM raises every dual alert (1+2, 1+3 and 2+3), but the single procedure is the QRH one for all three.',
+      'The air data switching and the transponder actions on the ECAM no longer help, so the crew disregards them.',
+      'Flight controls go to alternate law and then direct law at gear extension. The cabin pressure controllers also lose data, so the cabin is run in manual mode.',
+      'The landing gear safety valve is closed: the gear must be lowered by gravity.'],
+    memo: [],
+    lights: [FN_ADR1, FN_ADR2, FN_ADR3],
+    steps: [
+      MASTER,
+      A('ALL ADR pbs', 'OFF', [FN_ADR1, FN_ADR2, FN_ADR3], { clears: true, hint: 'Overhead ADIRS panel: switch ADR 1, ADR 2 and ADR 3 off.', why: 'None of the three ADRs can be trusted, so they are all disconnected.' }),
+      N('STBY INST.................USE', 'c'),
+      N('DISREGARD ECAM ACTIONS FOR AIR DATA SWTG AND ATC', 'w'),
+      Q('Why are the ECAM actions for air data switching and ATC disregarded?', 'With all ADRs lost, they have no effect', ['They would switch the ADRs back on', 'They are only for the ground', 'They are done later by the autopilot'],
+        'Air data switching moves a side to ADR 3, and the transponder needs air data for the altitude. With no ADR, neither action helps.'),
+      A('CABIN PRESS MODE SEL', 'MAN', PRESS_MODE, { hint: 'Overhead CABIN PRESS panel: MODE SEL to MAN.', why: 'Without air data the cabin pressure controllers cannot work, so the crew controls the outflow valve.' }),
+      N('MAN V/S CTL...........AS RQRD', 'c'),
+      Q('What is the target cabin vertical speed in manual mode?', 'About 500 ft/min in the climb and 300 ft/min in the descent', ['1500 ft/min both ways', '300 ft/min in the climb and 500 ft/min in the descent', 'Zero, with the outflow valve closed'],
+        'A gentle target keeps the cabin comfortable. The crew also follows a cabin altitude target for the cruise level.')
+    ],
+    seq: [FN_ALTN(),
+      FN_STS([['MAX SPEED......320/.82', 'c'], ['MANEUVER WITH CARE', 'c'], ['RUD WITH CARE ABV 160 KT', 'c']].concat(FN_LAW_APPR),
+        ['F/CTL PROT', 'WINDSHEAR DET', 'GPWS', 'ADR 1+2+3', 'AP 1+2', 'A/THR', 'RUD TRV LIM 1+2', 'CAB PR 1+2', 'YAW DAMPER', 'ATC/XPDR 1', 'ATC/XPDR 2'],
+        Q('Why must the landing gear be lowered by gravity with all ADRs lost?', 'The landing gear safety valve is closed', ['The gear lever is disconnected', 'The green hydraulic system is lost', 'The gear doors are jammed'],
+          'The gear safety valve is controlled closed when the air data is lost, so retraction does not work and the gravity extension is the way down.'))]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) [QRH] IR ALIGNMENT IN ATT MODE (ADIRS panel part; the MCDU entry is shown as notes)
+  DRILLS['nav-ir-alignment-att'] = {
+    title: 'IR ALIGNMENT IN ATT MODE', level: 1, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: an IR has lost its alignment, with a red ATT flag on the PFD and a red HDG flag on the ND. Attitude and heading can be recovered in ATT mode by entering the heading.',
+    learn: ['In ATT mode the IR gives attitude and heading only, not position or ground speed. The heading is entered by hand and must be checked against the standby compass.',
+      'The ALIGN light comes on for 30 seconds: during that time the aircraft is held at constant speed, heading and flight level.'],
+    steps: [
+      T('Set the IR 1 mode selector to ATT (overhead ADIRS panel).', { ctl: ['ADIRS', 'IR 1 MODE', 1], pos: 'ATT' }, 'IR (affected) MODE SEL: ATT. The ALIGN light stays on for 30 s and the MCDU shows ATT MODE.'),
+      N('KEEP SPEED, HEADING AND FL CONSTANT FOR 30 s', 'w'),
+      Q('Why must speed, heading and flight level be kept constant for 30 seconds?', 'The IR uses that time to find the vertical, so manoeuvring would spoil the alignment', ['The autopilot needs it to re-engage', 'The ADR is reset during that time', 'The MCDU is loading the flight plan'],
+        'The inertial unit needs a steady aircraft to settle on attitude. Manoeuvres in that time give a wrong attitude.'),
+      N('FMS DATA PAGE: IRS MONITOR, SET HDG', 'w'),
+      N('CROSSCHECK HDG WITH STBY COMPASS', 'w'),
+      Q('The heading is entered by hand in ATT mode. How should it be monitored?', 'Cross-check it regularly with the standby compass and update it as required', ['It needs no check once entered', 'Compare it with the radio altimeter', 'Only check it before the descent'],
+        'An ATT mode heading is not updated by the system with position data, so it drifts and needs regular checking.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV ADR 1+2(1+3)(2+3) FAULT (ADR 1+2 case); INOP footnotes for N.W. STEER, GPWS and RUD TRV LIM are not clear in the text and are left out
+  DRILLS['nav-adr-12-fault'] = {
+    title: 'NAV ADR 1+2 FAULT', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise · FL350',
+    brief: 'In cruise, ADR 1 and ADR 2 both fail. Normal law is lost, and only ADR 3 is left to give the Captain air data.',
+    learn: ['With two ADRs lost, the flight control normal laws are lost. Pitch alternate law keeps static stability, and all protections except manoeuvre protections are lost.',
+      'ADR 3 is set to the Captain\'s side and the two failed ADRs are switched off.',
+      'The predictive GPWS functions are inhibited by the loss of data, so the GPWS TERR and SYS lights may come on; the crew then switches both off.',
+      'Check the speed is below 215 kt before selecting flaps 1: the flap computers set CONF 1+F instead of CONF 1.'],
+    memo: [],
+    lights: [FN_ADR1, FN_ADR2],
+    steps: [
+      MASTER,
+      A('AIR DATA SWTG', 'CAPT 3', FN_AIR, { pos: 'CAPT 3', hint: 'Switching panel: AIR DATA to CAPT 3.', why: 'ADR 3 now supplies the Captain\'s side.' }),
+      A('ADR (AFFECTED) P/B', 'OFF', [FN_ADR1, FN_ADR2], { clears: true, hint: 'Overhead ADIRS panel: ADR 1 and ADR 2 OFF.', why: 'Both failed units are disconnected.' }),
+      Q('What does the loss of two ADRs do to the flight control laws?', 'Normal law is lost: pitch alternate law with all protections lost except manoeuvre protection', ['Direct law at once', 'Normal law stays with a reduced speed range', 'Only the rudder is affected'],
+        'The computers lose the data they need for the protections. The aircraft is flown carefully, with the speed limited to 320 kt.')
+    ],
+    seq: [FN_ALTN(Q('Why is the maximum speed 320 kt?', 'The high-speed protection is lost', ['The flaps are jammed', 'The engines are limited', 'The gear safety valve is closed'],
+      'With no high-speed protection, the crew keeps well below VMO to stay away from an overspeed the aircraft would not prevent.')),
+      FN_STS([['MAX SPEED......320 KT', 'c']].concat(FN_LAW_APPR), ['F/CTL PROT', 'ADR 1+2', 'AP 1+2', 'A/THR', 'ATC/XPDR 1', 'ATC/XPDR 2', 'CAT 2'], FN_LAW_Q)]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV ADR DISAGREE
+  DRILLS['nav-adr-disagree'] = {
+    title: 'NAV ADR DISAGREE', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise · FL350',
+    brief: 'In cruise, the two remaining ADRs give different speed or angle of attack after one was rejected. The alternate law is latched and the protections are lost.',
+    learn: ['The alert comes when one ADR is rejected or faulty and the other two disagree on speed or angle of attack.',
+      'The crew compares the speeds on both PFDs and the standby indicator. If the speeds disagree, they use the ADR check procedure, which is the unreliable speed procedure.',
+      'If the speeds agree, the disagreement is in the angle of attack, and the STATUS warns of a risk of undue stall warning.'],
+    memo: [],
+    steps: [
+      MASTER,
+      N('AIR SPD..................X CHECK', 'c'),
+      Q('What do you compare first?', 'The speed on both PFDs and on the standby airspeed indicator', ['The fuel flow of both engines', 'The radio altitude of both RAs', 'The GPS ground speed only'],
+        'Three independent indications are compared, so that the faulty source shows up as the odd one out.'),
+      N('.IF SPD DISAGREE :', 'w'),
+      N('-ADR CHECK PROC.........APPLY', 'c'),
+      N('.IF NO SPD DISAGREE :', 'w'),
+      N('-AOA DISCREPANCY', 'w'),
+      Q('The speeds agree, but the alert stays. What can follow?', 'A risk of undue stall warning, because the angle of attack disagrees', ['A loss of all engine thrust', 'An automatic reversion to direct law', 'A loss of the radio altimeters'],
+        'If the speed is good, the disagreement is in the angle of attack, which the stall warning uses.')
+    ],
+    seq: [FN_ALTN(),
+      FN_STS([['MAX SPEED......320 KT', 'c']].concat(FN_LAW_APPR, [['RISK OF UNDUE STALL WARN', 'g']]), ['F/CTL PROT'], FN_LAW_Q)]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV ALTI DISCREPANCY; no STATUS in the FCOM
+  DRILLS['nav-alti-discrepancy'] = {
+    title: 'NAV ALTI DISCREPANCY', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the altitudes on the Captain\'s and the F/O\'s PFDs differ by more than 500 ft in STD, or 250 ft with QNH or QFE set.',
+    learn: ['The standby altimeter is the third reference: it shows which side is wrong.', 'The AIR DATA switch then puts ADR 3 onto the faulty side.'],
+    memo: [],
+    steps: [
+      MASTER,
+      N('ALT......................X CHECK', 'c'),
+      N('AIR DATA SWTG.........AS RQRD', 'c'),
+      Q('How do you find which altimeter is wrong?', 'Cross-check both PFDs with the standby altimeter', ['Look at the ND range', 'Wait for the autopilot to disconnect', 'Reset the FCU'],
+        'The two PFD values disagree, so the standby altimeter decides which one is faulty. ADR 3 is then selected on that side.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV CAPT(F/O)(STBY) AOA FAULT
+  DRILLS['nav-aoa-fault'] = {
+    title: 'NAV CAPT AOA FAULT', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the Captain\'s angle of attack sensor fails. It is a crew awareness alert, with no action on the E/WD.',
+    learn: ['There are three angle of attack sensors: Captain, F/O and standby.', 'A failed sensor is only listed as inoperative; the other sensors carry on.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What does the crew do on the ECAM for this alert?', 'Nothing: it is for awareness, and the sensor appears on STATUS as inoperative', ['Switch ADR 1 off', 'Set AIR DATA to CAPT 3', 'Reset the ELACs'],
+        'The FCOM gives no action. The STATUS page lists the Captain\'s angle of attack sensor as inoperative.')
+    ],
+    sts: { left: [], inop: ['CAPT AOA'] },
+    statusQ: Q('Which item is listed as inoperative on STATUS?', 'The Captain\'s angle of attack sensor', ['ADR 1', 'The Captain\'s PFD', 'The stall warning'],
+      'Only the failed sensor is listed. ADR 1 itself is not failed.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV ATC/XPDR 1(2) FAULT (XPDR 1 case)
+  DRILLS['nav-atc-xpdr-1-fault'] = {
+    title: 'NAV ATC/XPDR 1 FAULT', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: transponder 1 fails. The transponder selector must go to system 2.',
+    learn: ['Two transponders share one control panel; the ATC SYS selector chooses between them.', 'In RVSM airspace, autopilot 1 goes with transponder 1 and autopilot 2 with transponder 2.'],
+    memo: [],
+    steps: [
+      MASTER,
+      A('ATC/XPDR', 'SYS 2', FN_ATC, { pos: '2', hint: 'Pedestal ATC / TCAS panel: ATC SYS selector to 2.', why: 'Transponder 2 takes over the replies.' }),
+      Q('In RVSM airspace, which autopilot goes with transponder system 2?', 'Autopilot 2', ['Autopilot 1', 'Either, they are not linked', 'Neither: both are off'],
+        'The FCOM says: select AP1 if SYS 1 is used and AP2 if SYS 2 is used.')
+    ],
+    sts: { left: [], inop: ['ATC/XPDR 1'] },
+    statusQ: Q('What does STATUS show for this failure?', 'Only ATC/XPDR 1 as inoperative', ['TCAS and both transponders', 'ADR 1', 'CAT 3 DUAL'], 'Transponder 2 is working, so only transponder 1 is listed.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV ATC/XPDR 1+2 FAULT
+  DRILLS['nav-atc-xpdr-12-fault'] = {
+    title: 'NAV ATC/XPDR 1+2 FAULT', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: both transponders fail. It is an awareness alert with no action, and TCAS is lost too.',
+    learn: ['TCAS needs the transponder to talk to other aircraft, so it is listed with the transponders.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('Which other system is lost when both transponders fail?', 'TCAS', ['The weather radar', 'The radio altimeters', 'The GPWS basic modes'], 'The STATUS lists TCAS, ATC/XPDR 1 and ATC/XPDR 2 as inoperative.')
+    ],
+    sts: { left: [], inop: ['TCAS', 'ATC/XPDR 1', 'ATC/XPDR 2'] },
+    statusQ: Q('The traffic collision system is on the INOP list. What should the crew expect?', 'No traffic or resolution advisories from TCAS', ['Only the resolution advisories are lost', 'The ND shows traffic as normal', 'TCAS moves to the standby transponder'],
+      'Without transponders, TCAS is lost: the crew relies on ATC and on looking out.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV ATC/XPDR STBY; awareness only, no STATUS in the FCOM
+  DRILLS['nav-atc-xpdr-stby'] = {
+    title: 'NAV ATC/XPDR STBY', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the transponder is on STBY in flight. The alert is for awareness.',
+    learn: ['The alert comes on only when the crew sets the transponder to STBY in flight.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What triggers this alert?', 'The crew selects the transponder to STBY in flight', ['A transponder failure', 'A TCAS fault', 'A loss of ADR data'], 'It is a reminder, not a failure. Setting the transponder back to AUTO or ON clears the reason.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV ATT DISCREPANCY; no STATUS in the FCOM
+  DRILLS['nav-att-discrepancy'] = {
+    title: 'NAV ATT DISCREPANCY', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the roll or pitch angles on the two PFDs differ by more than 5 degrees.',
+    learn: ['The standby horizon is the independent check; IR 3 can then be put on the faulty side with the ATT HDG selector.'],
+    memo: [],
+    steps: [
+      MASTER,
+      N('ATT......................X CHECK', 'c'),
+      N('ATT HDG SWTG..........AS RQRD', 'c'),
+      Q('How do you find which PFD shows the wrong attitude?', 'Cross-check both with the standby horizon', ['Look at the ND heading', 'Compare the radio altimeters', 'Switch the ADIRS off'], 'The standby horizon is independent of the two main IRs, so it shows the odd one out. IR 3 is then selected on that side.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV BARO REF DISCREPANCY; no STATUS in the FCOM
+  DRILLS['nav-baro-ref-discrepancy'] = {
+    title: 'NAV BARO REF DISCREPANCY', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Climb · FL100',
+    brief: 'FCOM: the baro reference is not the same on the Captain\'s and the F/O\'s sides.',
+    learn: ['A mistake in the baro setting after a QNH change is the usual cause.'],
+    memo: [],
+    steps: [
+      MASTER,
+      N('BARO REF.................X CHECK', 'c'),
+      Q('What do you check?', 'The baro reference on the Captain\'s side against the F/O\'s side', ['The ADR 3 pushbutton', 'The altitude alert on the FCU', 'The ELAC reset'], 'The two EFIS baro selections must be the same: STD, QNH or QFE on both sides.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV FM/GPS POS DISAGREE (the E/WD shows only A/C POS CHECK; the rest is the FCOM text for the crew)
+  DRILLS['nav-fm-gps-pos-disagree'] = {
+    title: 'NAV FM/GPS POS DISAGREE', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the FM position and the GPS position disagree. The E/WD shows only A/C POS CHECK; the crew works out what to do from the MCDU.',
+    learn: ['On the PROG page the crew compares the estimated accuracy with the required accuracy.', 'On an ILS or LOC approach the NAV mode is not used, and an RNAV approach is flown in the normal way only if visual references are sufficient.'],
+    memo: [],
+    steps: [
+      MASTER,
+      N('A/C POS...................CHECK', 'c'),
+      Q('The estimated accuracy on the PROG page is above the required accuracy. What does the crew do?', 'Select HDG/TRK mode and use raw data', ['Keep NAV mode and use the FD', 'Switch the ADRs off', 'Press the GPWS TERR pushbutton'], 'When the navigation accuracy is not good enough, the crew flies with selected modes and raw data from the navaids.'),
+      Q('During an ILS approach with this alert, what is done?', 'Do not use NAV mode and continue the approach', ['Go around at once', 'Switch to FLS mode', 'Use NAV mode only'], 'The ILS gives its own guidance, so the crew continues with the ILS and keeps NAV mode out of use.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV GPS 1(2) FAULT (GPS 1 case)
+  DRILLS['nav-gps-fault'] = {
+    title: 'NAV GPS 1 FAULT', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: GPS 1 fails. It is for crew awareness.',
+    learn: ['GPS 2 keeps giving position to the flight management system.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What action does the E/WD ask for?', 'None: crew awareness, and GPS 1 is listed on STATUS', ['Switch ADR 1 off', 'Select GPS 2 on the MCDU', 'Reset the FMGC'], 'The failed GPS is listed under INOP SYS; the other GPS continues.')
+    ],
+    sts: { left: [], inop: ['GPS 1'] },
+    statusQ: Q('What does STATUS show for GPS 1 FAULT?', 'GPS 1 as inoperative', ['FMGC 1 as inoperative', 'CAT 3 DUAL', 'ADR 1'], 'Only the GPS receiver is listed.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV GPWS FAULT
+  DRILLS['nav-gpws-fault'] = {
+    title: 'NAV GPWS FAULT', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the GPWS fails and the SYS FAULT light comes on. The GPWS is switched off.',
+    learn: ['The ECAM line GPWS OFF stays on the E/WD even after the pushbutton is pressed OFF.'],
+    memo: [],
+    lights: [GPWS_SYS],
+    steps: [
+      MASTER,
+      A('GPWS', 'OFF', GPWS_SYS, { clears: true, hint: 'Overhead GPWS panel: SYS OFF.', why: 'The failed GPWS is isolated so it cannot give false warnings.' }),
+      Q('After the SYS pushbutton is OFF, does the GPWS OFF line leave the E/WD?', 'No: it stays displayed', ['Yes, at once', 'Only after CLR', 'Only on the ground'], 'The FCOM says the line remains even after the pushbutton is switched OFF.')
+    ],
+    sts: { left: [], inop: ['GPWS'] },
+    statusQ: Q('What is on the INOP list?', 'The GPWS', ['The radio altimeters', 'TCAS', 'The transponders'], 'The whole GPWS is lost.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV GPWS TERR DET FAULT
+  DRILLS['nav-gpws-terr-det-fault'] = {
+    title: 'NAV GPWS TERR DET FAULT', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the terrain detection functions of the GPWS are lost. The terrain pushbutton is switched off.',
+    learn: ['The basic GPWS modes 1 to 5 still work if the SYS FAULT and OFF lights are not lit.'],
+    memo: [],
+    lights: [GPWS_TERR],
+    steps: [
+      MASTER,
+      A('GPWS TERR', 'OFF', GPWS_TERR, { clears: true, hint: 'Overhead GPWS panel: TERR OFF.', why: 'The failed terrain functions are inhibited.' }),
+      Q('Which GPWS functions remain after this failure?', 'The basic modes 1 to 5', ['None', 'Only the terrain display', 'Only the windshear alert'], 'The basic modes continue as long as the SYS lights are not lit.')
+    ],
+    sts: { left: [], inop: ['GPWS TERR'] },
+    statusQ: Q('What is on the INOP list?', 'GPWS TERR', ['The whole GPWS', 'The radio altimeters', 'TCAS'], 'Only the terrain function is lost.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV HDG DISCREPANCY; no STATUS in the FCOM
+  DRILLS['nav-hdg-discrepancy'] = {
+    title: 'NAV HDG DISCREPANCY', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the headings on the Captain\'s and the F/O\'s displays differ by more than 5 degrees.',
+    learn: ['The three IR headings can be compared on the ADIRS panel, or against the standby compass.'],
+    memo: [],
+    steps: [
+      MASTER,
+      N('HDG......................X CHECK', 'c'),
+      N('ATT HDG SWTG..........AS RQRD', 'c'),
+      Q('How do you find the faulty heading?', 'Compare the three IR headings on the ADIRS panel, or with the standby compass', ['Compare the ADR speeds', 'Press the FD pushbutton', 'Check the radio altimeters'], 'Three sources vote; the odd one is faulty, and IR 3 is selected on that side.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV IAS DISCREPANCY
+  DRILLS['nav-ias-discrepancy'] = {
+    title: 'NAV IAS DISCREPANCY', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the speeds on the Captain\'s and the F/O\'s PFDs are different.',
+    learn: ['One ADR may be giving wrong speeds. If the cause cannot be found, the unreliable speed procedure applies.'],
+    memo: [],
+    steps: [
+      MASTER,
+      N('AIR SPD..................X CHECK', 'c'),
+      N('AIR DATA SWTG.........AS RQRD', 'c'),
+      Q('Which indication helps you decide which PFD is right?', 'The standby airspeed indicator', ['The ND range', 'The FCU speed window', 'The radio altimeter'], 'The standby indicator is the third source. ADR 3 is then selected on the faulty side. If the sources cannot be sorted, use the unreliable speed procedure.')
+    ],
+    sts: { left: [['CAT 3 SINGLE ONLY', 'g']], inop: ['CAT 3 DUAL'] },
+    statusQ: Q('Which landing capability does STATUS take away?', 'CAT 3 DUAL', ['CAT 1', 'All ILS approaches', 'CAT 2'], 'Only CAT 3 DUAL is lost; CAT 3 SINGLE remains.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV ILS 1(2)(1+2) FAULT (ILS 1 case, in flight)
+  DRILLS['nav-ils-fault'] = {
+    title: 'NAV ILS 1 FAULT', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Approach · 3000 ft',
+    brief: 'FCOM: ILS receiver 1 fails. It is for crew awareness.',
+    learn: ['The failed receiver and the CAT 2 capability are listed as inoperative.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('Which approach capability is lost with ILS 1?', 'CAT 2', ['CAT 1', 'All visual approaches', 'The RNAV approach'], 'CAT 2 needs both ILS receivers, so it is listed as inoperative.')
+    ],
+    sts: { left: [], inop: ['ILS 1', 'CAT 2'] },
+    statusQ: Q('What is on the INOP list?', 'ILS 1 and CAT 2', ['ILS 1 and GPWS', 'ILS 1 only', 'ILS 1 and 2'], 'In flight the failed receiver and CAT 2 are listed.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV IR 1+2(1+3)(2+3) FAULT (IR 1+2 case); yaw damper and optional-equipment INOP lines left out
+  DRILLS['nav-ir-12-fault'] = {
+    title: 'NAV IR 1+2 FAULT', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise · FL350',
+    brief: 'In cruise, IR 1 and IR 2 fail. The attitude on the F/O\'s PFD is lost; the Captain\'s side can be given IR 3.',
+    learn: ['With two IRs lost, normal law is lost: pitch alternate law with static stability, and all protections except manoeuvre protection are lost.',
+      'IR 3 is set to the Captain\'s side with the ATT HDG selector. An IR that lost only its alignment may still give attitude in ATT mode.'],
+    memo: [],
+    lights: [FN_IR1, FN_IR2],
+    steps: [
+      MASTER,
+      A('ATT HDG SWTG', 'CAPT 3', FN_ATT, { pos: 'CAPT 3', hint: 'Pedestal switching panel: ATT HDG selector to CAPT 3.', why: 'The Captain\'s PFD and ND now use IR 3.' }),
+      Q('After this action, which side still has no attitude on its PFD?', 'The F/O\'s side', ['The Captain\'s side', 'Both sides', 'Neither side'], 'IR 3 is on the Captain\'s side. The F/O\'s IR 2 has failed, so that side has no attitude.')
+    ],
+    seq: [FN_ALTN(),
+      FN_STS([['MAX SPEED......320 KT', 'c']].concat(FN_LAW_APPR, [['IR MAY BE AVAIL IN ATT', 'g']]), ['F/CTL PROT', 'IR 1+2', 'AP 1+2', 'A/THR', 'GPWS TERR', 'TCAS', 'CAT 2'], FN_LAW_Q)]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV IR DISAGREE
+  DRILLS['nav-ir-disagree'] = {
+    title: 'NAV IR DISAGREE', sysWord: 'NAV', level: 2, sd: null, phase: 'Cruise · FL350',
+    brief: 'In cruise, one IR is failed and the two others give different data. Direct law is active and all protections are lost until the faulty IR is off and the ELACs are reset.',
+    learn: ['The standby horizon decides which IR is wrong.', 'After the faulty IR is off, ELAC 2 and then ELAC 1 are reset, OFF then ON. Pitch alternate law with reduced protections comes back.',
+      'When the ELAC 1 is reset on the ground, the pitch trim goes back to 0 degrees.'],
+    memo: [],
+    steps: [
+      MASTER,
+      N('ATT......................X CHECK', 'c'),
+      Q('Which instrument tells you which IR is wrong?', 'The standby horizon', ['The ND heading', 'The ADR 3 speed', 'The radio altimeter'], 'It is independent of the three IRs.'),
+      N('.IF DISAGREE CONFIRMED :', 'w'),
+      A('FAULTY IR', 'OFF', FN_IR1, { hint: 'Overhead ADIRS panel: the IR 1 pushbutton OFF (the faulty IR in this drill).', why: 'The faulty IR stops sending wrong attitude data.' }),
+      A('ELAC 2', 'OFF THEN ON', ELAC2, { reset: true, sel: false, hint: 'Overhead FLT CTL panel (F/O side): ELAC 2 OFF, then ON again.', why: 'Resetting the ELACs lets them drop the faulty IR.' }),
+      A('ELAC 1', 'OFF THEN ON', ELAC1, { reset: true, sel: false, hint: 'Overhead FLT CTL panel (Captain side): ELAC 1 OFF, then ON again.', why: 'The second ELAC is reset in the same way.' }),
+      Q('What does the crew get back after the faulty IR is off and the ELACs are reset?', 'Pitch alternate law with reduced protections', ['Normal law with all protections', 'Mechanical backup', 'Nothing: direct law stays'], 'The aircraft leaves direct law and returns to alternate law.')
+    ],
+    seq: [FN_ALTN(),
+      FN_STS([['MAX SPEED......320 KT', 'c']].concat(FN_LAW_APPR), ['F/CTL PROT'], FN_LAW_Q)]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV LS TUNING DISAGREE
+  DRILLS['nav-ls-tuning-disagree'] = {
+    title: 'NAV LS TUNING DISAGREE', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Approach · 4000 ft',
+    brief: 'FCOM: the tuning of the two ILS receivers (MMR 1 and 2) is different.',
+    learn: ['The autopilot and flight directors will not arm the approach mode, or will disarm it, until both receivers are tuned alike.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What does the AP/FD do with this alert?', 'It inhibits the APPR mode or disarms it', ['It disconnects the autopilot', 'It selects the missed approach', 'It switches ILS 1 off'], 'APPR cannot arm, or is disarmed or reverts to the basic modes, until the tuning agrees.')
+    ],
+    sts: { left: [], inop: ['CAT 2'] },
+    statusQ: Q('What does STATUS list?', 'CAT 2', ['CAT 1', 'ILS 1', 'The autopilots'], 'Only CAT 2 is inoperative.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV PRED W/S DET FAULT
+  DRILLS['nav-pred-ws-det-fault'] = {
+    title: 'NAV PRED W/S DET FAULT', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the predictive windshear function fails when it is switched on. The alert can be cancelled by switching the weather radar and the predictive windshear function OFF and ON.',
+    learn: ['If the alert goes away, the function is back; if not, it is lost.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('How can this alert be cancelled?', 'Switch the radar and the predictive windshear function OFF, then ON', ['Reset ELAC 1', 'Switch ADR 1 off', 'Set the transponder to STBY'], 'If it comes back, the function is lost.')
+    ],
+    sts: { left: [], inop: ['PRED W/S DET'] },
+    statusQ: Q('What is on the INOP list?', 'PRED W/S DET', ['REAC W/S DET', 'The radar display', 'GPWS'], 'Only the predictive part is lost.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV RA 1(2) FAULT (RA 1 case)
+  DRILLS['nav-ra-1-fault'] = {
+    title: 'NAV RA 1 FAULT', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Descent · FL100',
+    brief: 'FCOM: radio altimeter 1 fails. It is for crew awareness.',
+    learn: ['One radio altimeter is enough for CAT 2, but not for CAT 3.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('Which approach capability is left?', 'CAT 2 only', ['CAT 3 DUAL', 'CAT 3 SINGLE', 'None'], 'CAT 3 is listed inoperative.')
+    ],
+    sts: { left: [['CAT 2 ONLY', 'g']], inop: ['RA 1', 'CAT 3', 'GPWS'] },
+    statusQ: Q('Why is CAT 3 listed as inoperative?', 'It needs both radio altimeters', ['It needs ILS 2', 'It needs ADR 3', 'It needs the transponder'], 'With one radio altimeter lost the redundancy is lost.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV RA DEGRADED
+  DRILLS['nav-ra-degraded'] = {
+    title: 'NAV RA DEGRADED', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Descent · FL100',
+    brief: 'FCOM: the heights from RA 1 and RA 2 are significantly different. It is for crew awareness.',
+    learn: ['Neither radio altimeter is listed as failed: they only disagree.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What triggers this alert?', 'RA 1 and RA 2 give heights that are significantly different', ['A single RA failure', 'A loss of GPS', 'A baro disagreement'], 'The sources disagree but none is declared failed.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV TCAS FAULT
+  DRILLS['nav-tcas-fault'] = {
+    title: 'NAV TCAS FAULT', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the TCAS has an internal failure. It is for crew awareness.',
+    learn: ['TCAS is the traffic collision avoidance system.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What does the crew do on the ECAM for this alert?', 'Nothing: TCAS is listed as inoperative on STATUS', ['Set the transponder to STBY', 'Switch ADR 1 off', 'Reset the FMGC'], 'It is crew awareness.')
+    ],
+    sts: { left: [], inop: ['TCAS'] },
+    statusQ: Q('What is on the INOP list?', 'TCAS', ['The transponders', 'ATC ALT RPTG', 'The weather radar'], 'Only TCAS is lost.')
+  };
+  // Source: FCOM PRO-ABN-NAV (Nov 2021) NAV TCAS STBY; awareness only, no STATUS in the FCOM
+  DRILLS['nav-tcas-stby'] = {
+    title: 'NAV TCAS STBY', sysWord: 'NAV', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: TCAS is on STBY in flight. It is a reminder.',
+    learn: ['The alert comes when the crew selects STBY on the TCAS mode switch in flight.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What triggers this alert?', 'The crew sets TCAS to STBY in flight', ['A TCAS failure', 'A transponder failure', 'An ADR fault'], 'It is a reminder, not a failure.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-OVERSPEED (Nov 2021) OVERSPEED
+  DRILLS['overspeed'] = {
+    title: 'OVERSPEED', sysWord: 'OVERSPEED', level: 2, clr: true, sd: null, phase: 'Descent · FL250',
+    brief: 'FCOM: the speed goes more than 4 kt above VMO (or 0.006 above MMO), or above VLE or VFE in the configuration. The E/WD gives the limits.',
+    learn: ['The alert triggers above VMO + 4 kt, VLE + 4 kt (gear not up and locked or doors not closed) or VFE + 4 kt (slats or flaps out).',
+      'VMO/MMO is 350 kt / 0.82; VLE is 280 kt / 0.67 (235 kt / 0.60 if dispatched with the gear down).',
+      'VFE depends on the flap setting: CONF 1 230 kt, CONF 1+F 215 kt, CONF 2 200 kt, CONF 3 185 kt, CONF FULL 177 kt.'],
+    memo: [],
+    steps: [
+      MASTER,
+      N('VMO/MMO...............350/.82', 'c'),
+      N('VLE...................280/.67', 'c'),
+      N('VFE.................SEE BELOW', 'c'),
+      Q('What is VFE with CONF 3?', '185 kt', ['177 kt', '200 kt', '215 kt'], 'The limits by configuration are: CONF 1 230 kt, 1+F 215 kt, 2 200 kt, 3 185 kt and FULL 177 kt.'),
+      Q('What is VLE?', '280 kt / 0.67', ['350 kt / 0.82', '235 kt / 0.60 in every case', '215 kt'], 'VLE is the limit with the gear extended. 235 kt / 0.60 applies only with a dispatch with the gear down.')
+    ]
+  };
+  // Source: FCOM PRO-ABN-RECORDER (Nov 2021) RECORDER DFDR FAULT
+  DRILLS['recorder-dfdr-fault'] = {
+    title: 'RECORDER DFDR FAULT', sysWord: 'RECORDER', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the digital flight data recorder fails. It is for crew awareness.',
+    learn: ['The DFDR records flight parameters for investigation. Its loss does not affect the flight.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What does the crew do on the ECAM for this alert?', 'Nothing: it is for awareness, and the DFDR is listed on STATUS', ['Reset the recorder on the RCDR panel', 'Land at the nearest airport', 'Switch the ADIRS off'], 'The FCOM gives no action.')
+    ],
+    sts: { left: [], inop: ['DFDR'] },
+    statusQ: Q('What is on the INOP list?', 'DFDR', ['CVR', 'The ADIRS', 'The transponders'], 'Only the flight data recorder is listed.')
+  };
+  // Source: FCOM PRO-ABN-RECORDER (Nov 2021) RECORDER SYS FAULT
+  DRILLS['recorder-sys-fault'] = {
+    title: 'RECORDER SYS FAULT', sysWord: 'RECORDER', level: 2, clr: true, sd: null, phase: 'Cruise · FL350',
+    brief: 'FCOM: the flight data interface unit fails. It is for crew awareness.',
+    learn: ['The FDIU feeds the data recorder.'],
+    memo: [],
+    steps: [
+      MASTER,
+      Q('What does the crew do on the ECAM for this alert?', 'Nothing: it is for awareness, and the recorder system is listed on STATUS', ['Reset the FDIU on the overhead', 'Switch ADR 1 off', 'Divert'], 'The FCOM gives no action.')
+    ],
+    sts: { left: [], inop: ['RECORDER SYS'] },
+    statusQ: Q('What is on the INOP list?', 'RECORDER SYS', ['DFDR only', 'The transponders', 'The GPS'], 'The recorder system is listed.')
+  };
   // DRAFT BEGIN lg-nws-fault
   DRILLS['lg-nws-fault'] = {
     title: 'WHEEL N/W STRG FAULT', name: 'NWS FAULT', sysWord: 'WHEEL', level: 2, sd: 'WHEEL', phase: 'Approach · 3000 ft',
@@ -2721,17 +4182,23 @@
     ['AUTO FLT', [E('FMGC SYSTEM OVERVIEW', 'w', 'fmgc-system-overview'), E('FAC FAULTS', 'a', ['afl-fac1', 'afl-fac12']), E('FCU FAULTS', 'a', ['afl-fcu1', 'afl-fcu12']), E('FMGC SINGLE FAULT', 'a', 'fmgc-single-fault'), E('DUAL FMGC FAILURE', 'a', 'afl-dual-fmgc')]],
     ['BRAKES', [E('BRAKES SYS OVERVIEW', 'w', 'brakes-sys-overview'), E('BRAKES SYS 1(2) FAULT', 'a', 'brk-sys1'), E('LOSS OF BRAKING [MEM]', 'r', 'loss-of-braking-mem')]],
     ['CAB PRESS', [E('EXCESSIVE CAB ALT', 'r', 'press-excess-alt'), E('CPC FAULTS', 'a', 'press-sys12')]],
-    ['ELEC', [E('ELECTRICAL SYSTEM OVERVIEW', 'w', 'electrical-system-overview'), E('C/B TRIPPED', 'a', 'c-b-tripped'), E('DC ESS BUS FAULT', 'a', 'elec-dc-ess'), E('ELEC EMER CONFIG', 'r', 'elec-emer')]],
+    ['ELEC', [E('ELECTRICAL SYSTEM OVERVIEW', 'w', 'electrical-system-overview'), E('C/B TRIPPED', 'a', 'c-b-tripped'), E('AC BUS 1 FAULT', 'a', 'elec-ac-bus1'), E('AC BUS 2 FAULT', 'a', 'elec-ac-bus2'), E('AC ESS BUS FAULT', 'a', 'elec-ac-ess-bus-fault'), E('AC ESS BUS ALTN / SHED', 'a', ['elec-ac-ess-bus-alt', 'elec-ac-ess-bus-shed']), E('APU GEN FAULT', 'a', 'elec-apu-gen-fault'), E('BAT / BCL FAULTS', 'a', ['elec-bat-fault', 'elec-bat-off', 'elec-bcl-fault']), E('DC BAT BUS FAULT', 'a', 'elec-dc-bat-bus'), E('DC BUS 1 FAULT', 'a', 'elec-dc-bus1'), E('DC BUS 2 FAULT', 'a', 'elec-dc-bus2'), E('DC ESS BUS FAULT', 'a', 'elec-dc-ess'), E('ELEC EMER CONFIG', 'r', 'elec-emer')]],
     ['ENG', [E('ABN/NON-STD ENG START', 'a', 'abn-non-std-eng-start'), E('ENGINE MALFUNCTIONS', 'a', 'engine-malfunctions'), E('ALL ENG FAIL', 'r', 'all-eng-fail'), E('ENG FAIL IN CRUISE', 'a', 'eng-fail-in-cruise'), E('ENG FAIL AFTER V1', 'a', 'eng-fail-after-v1'),
-      E('OEI APP AND LANDING', 'a', 'oei-app-and-landing'), E('OEI GO AROUND', 'a', 'oei-go-around'), E('OEI BLEED MANAGEMENT', 'a', 'oei-bleed-management'), E('TAILPIPE FIRE', 'a', 'tailpipe-fire'), E('THRUST LOCKED', 'a', 'thrust-locked'), E('TOGA LK', 'a', 'toga-lk'), E('THR LEVERS MANAGEMENT', 'a', 'thr-levers-management')]],
-    ['F/CTL', [E('F/CTL LAWS OVERVIEW', 'w', 'f-ctl-laws-overview'), E('ELAC FAULTS', 'a', ['fctl-elac1', 'fctl-elac12']), E('ELEVATOR FAULTS', 'a', 'elevator-faults'), E('RUDDER JAM', 'a', 'rudder-jam'), E('SEC FAULTS', 'a', ['fctl-sec1', 'fctl-sec2', 'fctl-sec3', 'fctl-sec12', 'fctl-sec13']), E('SLATS OR FLAPS JAMMED', 'a', 'slats-or-flaps-jammed'), E('STABILISER JAM', 'a', 'stabiliser-jam'), E('TAKEOVER PB', 'w', 'takeover-pb')]],
+      E('OEI APP AND LANDING', 'a', 'oei-app-and-landing'), E('OEI GO AROUND', 'a', 'oei-go-around'), E('OEI BLEED MANAGEMENT', 'a', 'oei-bleed-management'), E('TAILPIPE FIRE', 'a', 'tailpipe-fire'), E('THRUST LOCKED', 'a', 'thrust-locked'), E('TOGA LK', 'a', 'toga-lk'), E('THR LEVERS MANAGEMENT', 'a', 'thr-levers-management'), E('ENG RELIGHT', 'w', 'eng-relight'), E('HIGH ENGINE VIBRATION', 'w', 'eng-high-vibration'), E('ON GROUND - NON ENG SHUTDOWN', 'w', 'eng-non-shutdown'), E('ENG COMPRESSOR VANE', 'a', 'eng-compressor-vane'), E('ENG A/C FADEC SUPPLY', 'a', 'eng-fadec-supply')]],
+    ['F/CTL', [E('F/CTL LAWS OVERVIEW', 'w', 'f-ctl-laws-overview'), E('ALTN / DIRECT LAW', 'a', ['fctl-altn-law', 'fctl-direct-law']), E('AIL SERVO FAULT', 'a', 'fctl-ail-servo'), E('ELAC FAULTS', 'a', ['fctl-elac1', 'fctl-elac12']), E('ELAC PITCH FAULTS', 'a', ['fctl-elac1-pitch', 'fctl-elac12-pitch']), E('ELEV SERVO FAULT', 'a', 'fctl-elev-servo'), E('FCDC FAULTS', 'a', ['fctl-fcdc1', 'fctl-fcdc12']), E('FLAP ATTACH SENSOR', 'a', 'fctl-flap-attach'), E('FLAPS FAULT', 'a', 'fctl-flaps-fault'), E('FLAP LVR NOT ZERO', 'a', 'fctl-flap-lvr'), E('FLAP SYS FAULT', 'a', 'fctl-flap-sys1'), E('GND SPLR FAULTS', 'a', ['fctl-gnd-splr5', 'fctl-gnd-splr12', 'fctl-gnd-splr-not-armed']), E('ELEVATOR FAULTS', 'a', 'elevator-faults'), E('RUDDER JAM', 'w', 'rudder-jam'), E('SEC FAULTS', 'a', ['fctl-sec1', 'fctl-sec2', 'fctl-sec3', 'fctl-sec12', 'fctl-sec13']), E('SLATS OR FLAPS JAMMED', 'a', 'slats-or-flaps-jammed'), E('STABILISER JAM', 'w', 'stabiliser-jam'), E('TAKEOVER PB', 'w', 'takeover-pb')]],
     ['FUEL', [E('FUEL IMBALANCE', 'a', 'fuel-imbalance'), E('FUEL LEAK', 'a', 'fuel-leak'), E('FUEL OVERREAD', 'a', 'fuel-overread'), E('FUEL TEMPERATURE', 'a', 'fuel-temp'), E('GRAVITY FUEL FEEDING', 'a', 'fuel-gravity-feeding')]],
-    ['HYD', [E('HYD SYSTEM OVERVIEW', 'w', 'hyd-overview'), E('HYD SINGLE FAILURES', 'a', ['hyd-g-rsvr', 'hyd-b-lopr', 'hyd-y-pump']),
+    ['HYD', [E('HYD SYSTEM OVERVIEW', 'w', 'hyd-overview'), E('HYD SINGLE FAILURES', 'a', ['hyd-g-rsvr', 'hyd-g-pump', 'hyd-g-ovht', 'hyd-g-air', 'hyd-b-lopr', 'hyd-b-lvl', 'hyd-b-ovht', 'hyd-b-air', 'hyd-y-pump', 'hyd-y-elec', 'hyd-y-lvl', 'hyd-y-ovht', 'hyd-y-air']),
+      E('HYD PTU FAULT', 'a', 'hyd-ptu'), E('HYD RAT FAULT', 'a', 'hyd-rat'),
       E('HYD B+Y', 'r', 'hyd-by'), E('HYD G+B', 'r', 'hyd-gb'), E('HYD G+Y', 'r', 'hyd-gy')]],
     ['LG', [E('L/G GRAVITY EXTENSION', 'a', 'lg-gravity-extension'), E('LANDING WITH ABNORMAL L/G', 'a', 'lg-abnormal-landing'), E('LGCIU FAULTS', 'a', 'lg-lgciu-faults'), E('NWS FAULT', 'a', 'lg-nws-fault'), E('TAXI WITH DEFLATED TIRE', 'a', 'lg-deflated-tire')]],
     ['MISC', [E('EMER DESCENT [MEM]', 'r', 'emer-descent-mem'), E('EMER EVAC', 'r', 'emer-evac'), E('EMER LANDING ALL ENG FAILURE', 'r', 'emer-landing-all-eng-failure'), E('OVERWEIGHT LANDING', 'a', 'overweight-landing'), E('REJECTED TAKEOFF', 'a', 'rejected-takeoff'),
       E('STALL RECOVERY [MEM]', 'r', 'stall-recovery-mem'), E('STALL WARNING AT LIFTOFF [MEM]', 'r', 'stall-warning-at-liftoff-mem'), E('SYSTEM RESET', 'a', 'system-reset'), E('VOLCANIC ASH ENCOUNTER', 'a', 'volcanic-ash-encounter')]],
-    ['NAV', [E('ADIRS SYSTEM OVERVIEW', 'w', 'adirs-system-overview'), E('ADR FAULTS', 'a', 'nav-adr-faults'), E('IR FAULTS', 'a', 'nav-ir-faults'), E('UNRELIABLE SPEED [MEM]', 'a', 'unreliable-speed-mem'), E('RA FAULTS', 'a', 'nav-ra-faults')]],
+    ['NAV', [E('ADIRS SYSTEM OVERVIEW', 'w', 'adirs-system-overview'), E('ADR FAULTS', 'a', ['nav-adr-faults', 'nav-adr-12-fault', 'nav-adr-123-fault']), E('ADR DISAGREE', 'a', 'nav-adr-disagree'), E('IR FAULTS', 'a', ['nav-ir-faults', 'nav-ir-12-fault']), E('IR DISAGREE', 'a', 'nav-ir-disagree'), E('IR ALIGNMENT IN ATT MODE', 'w', 'nav-ir-alignment-att'),
+      E('UNRELIABLE SPEED [MEM]', 'a', 'unreliable-speed-mem'), E('IAS DISCREPANCY', 'a', 'nav-ias-discrepancy'), E('ALTI DISCREPANCY', 'a', 'nav-alti-discrepancy'), E('ATT DISCREPANCY', 'a', 'nav-att-discrepancy'), E('HDG DISCREPANCY', 'a', 'nav-hdg-discrepancy'), E('BARO REF DISCREPANCY', 'a', 'nav-baro-ref-discrepancy'),
+      E('AOA FAULT', 'a', 'nav-aoa-fault'), E('ATC/XPDR FAULTS', 'a', ['nav-atc-xpdr-1-fault', 'nav-atc-xpdr-12-fault', 'nav-atc-xpdr-stby']), E('FM/GPS POS DISAGREE', 'a', 'nav-fm-gps-pos-disagree'), E('GPS FAULT', 'a', 'nav-gps-fault'), E('GPWS FAULTS', 'a', ['nav-gpws-fault', 'nav-gpws-terr-det-fault']),
+      E('ILS FAULT', 'a', 'nav-ils-fault'), E('LS TUNING DISAGREE', 'a', 'nav-ls-tuning-disagree'), E('PRED W/S DET FAULT', 'a', 'nav-pred-ws-det-fault'), E('RA FAULTS', 'a', ['nav-ra-1-fault', 'nav-ra-faults']), E('RA DEGRADED', 'a', 'nav-ra-degraded'), E('TCAS FAULTS', 'a', ['nav-tcas-fault', 'nav-tcas-stby'])]],
+    ['OVERSPEED', [E('OVERSPEED', 'a', 'overspeed')]],
+    ['RECORDER', [E('RECORDER DFDR FAULT', 'a', 'recorder-dfdr-fault'), E('RECORDER SYS FAULT', 'a', 'recorder-sys-fault')]],
     ['SMOKE', [E('SMOKE/FUMES/AVNCS SMOKE', 'r', 'smoke-fumes-avncs-smoke'), E('CARGO SMOKE', 'r', 'cargo-smoke')]],
     ['SURV', [E('GPWS [MEM]', 'r', 'gpws-mem'), E('TCAS [MEM]', 'r', 'tcas-mem'), E('PREDICTIVE WINDSHEAR', 'a', 'predictive-windshear'), E('REACTIVE WINDSHEAR [MEM]', 'r', 'reactive-windshear-mem')]],
     // Owner's request (0.7.39): the gear and brakes failures with WHEEL page indications go here;

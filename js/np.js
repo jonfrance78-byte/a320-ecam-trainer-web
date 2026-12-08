@@ -237,10 +237,10 @@
       h += '<p class="eyebrow">' + esc(panelName(r.panel)) + roleChip(st.who) + '</p>';
       if (hide) h += '<h3 class="np-act">Next item?</h3><p class="np-why">Tap the control the flow works next on this panel.</p>';
       else h += '<h3 class="np-act"><span class="np-ctl">' + esc(ctlLabel(st.ref)) + '</span><span class="np-dots" aria-hidden="true"></span><span class="np-val">' + fmt(st.say) + '</span></h3>' +
-        (st.why ? '<p class="np-why">' + fmt(st.why) + '</p>' : '') +
-        '<p class="np-do">' + (R.pre ? 'Already set: tap it on the panel to check it.' : 'Work the highlighted control on the panel.') + '</p>';
+        (st.why ? '<p class="np-why">' + fmt(st.why) + '</p>' : '') + '<p class="np-do">' + (R.pre ? 'Already set: tap it on the panel to check it.' : 'Work the highlighted control on the panel.') + '</p>' +
+        (st.fig ? '<div class="np-fig">' + st.fig + '</div>' : '');
     } else if (st.k === 'check') {
-      h += '<p class="eyebrow">Check' + roleChip(st.who) + '</p><h3 class="np-act np-act-c">' + fmt(st.say) + '</h3>' + (st.why ? '<p class="np-why">' + fmt(st.why) + '</p>' : '');
+      h += '<p class="eyebrow">Check' + roleChip(st.who) + '</p><h3 class="np-act np-act-c">' + fmt(st.say) + '</h3>' + (st.why ? '<p class="np-why">' + fmt(st.why) + '</p>' : '') + (st.fig ? '<div class="np-fig">' + st.fig + '</div>' : '');
     } else {
       h += '<p class="eyebrow">Normal checklist</p><h3 class="np-act np-act-c">' + esc(st.name) + '</h3>' + checklist(st);
     }
@@ -432,6 +432,7 @@
   }
   function block(b) {
     if (b.p) return '<p class="np-p">' + fmt(b.p) + '</p>';
+    if (b.fig) return '<div class="np-fig">' + b.fig + '</div>';
     if (b.h) return '<h4 class="np-h4">' + fmt(b.h) + '</h4>';
     if (b.warn) return '<p class="np-warn">' + fmt(b.warn) + '</p>';
     if (b.list) return '<ul class="np-ul">' + b.list.map(function (l) { return '<li>' + fmt(l) + '</li>'; }).join('') + '</ul>';
@@ -453,7 +454,7 @@
         return '<button role="tab" id="tab-' + i + '" aria-selected="' + (i === APV.tab) + '" aria-controls="tabp" class="np-tab' + (i === APV.tab ? ' on' : '') + '" data-act="tab" data-i="' + i + '">' + esc(x.t) + '</button>';
       }).join('') +
       (a.practise ? '<button class="np-tab np-tab-p" data-act="flow" data-id="' + a.practise + '">' + flyLabel(a) + '</button>' : '') + '</div>' +
-      '<section id="tabp" role="tabpanel" aria-labelledby="tab-' + APV.tab + '" class="np-tabp">' + t.blocks.map(block).join('') + '</section>' +
+      '<section id="tabp" role="tabpanel" aria-labelledby="tab-' + APV.tab + '" class="np-tabp">' + t.blocks.filter(function (x) { return !x.fig; }).map(block).join('') + t.blocks.filter(function (x) { return x.fig; }).map(block).join('') + '</section>' +
       '<p class="np-foot"><span class="op">◆</span> Operator-dependent: check the Jet2 OM. Training aid only.</p>' +
       '</main>';
     document.getElementById('app').innerHTML = h;

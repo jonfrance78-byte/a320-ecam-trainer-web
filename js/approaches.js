@@ -30,6 +30,8 @@
     ['"COURSE" / "V/DEV"', 'XTK or V/DEV beyond the approach limits (FINAL APP, FLS)']
   ] } };
 
+  var FIG = window.NP_FIGS || {};
+
   var APPROACHES = [
     /* ---------------------------------------------------------------- 2D / 3D */
     {
@@ -106,7 +108,8 @@
             ['After "Continue"', 'AP OFF for the manual landing, at or above the minimum use height in FCOM LIM-AFS ◆.', '[g:LAND] below 400 ft RA'],
             ['30 ft RA (about)', 'Flare: bring the thrust levers to idle at the "RETARD" callout (20 ft).', '[g:FLARE]'],
             ['Touchdown', 'De-rotate, reverse as required. PM: "Spoilers", "Reverse green", "Decel", "70 knots" (idle reverse).', '']
-          ] }
+          ] },
+          { fig: FIG.hazel }
         ] },
         { t: 'Callouts', blocks: [STAB, PM_CALLS] },
         { t: 'Discontinue', blocks: [
@@ -123,7 +126,8 @@
             'Descend in V/S (up to about −1500 ft/min ◆) or OP DES, with the configuration and speed that allow the capture.',
             'After [g:G/S*]: reset the FCU altitude to the go-around altitude.',
             'Not stabilised by 1000 ft: go around.'
-          ] }
+          ] },
+          { fig: FIG.gsabove }
         ] }
       ]
     },
@@ -172,7 +176,8 @@
             ['10 ft RA', '"RETARD": thrust levers to idle.', ''],
             ['Touchdown', 'AP keeps the runway centreline. Reverse, decel callouts.', '[g:ROLL OUT]'],
             ['Taxi speed', 'AP OFF before leaving the runway. Follow the LVP taxi routing.', '']
-          ] }
+          ] },
+          { fig: FIG.autoland }
         ] },
         { t: 'Failures', blocks: [
           { table: { cols: ['Height', 'A failure or downgrade', 'Action'], rows: [
@@ -221,7 +226,8 @@
             ['Final', 'Monitor the V/DEV (brick on the PFD), the XTK on the ND and GPS PRIMARY.', 'V/DEV, XTK'],
             ['1000 ft AAL', '"Stabilised".', ''],
             ['DA — "Minimum"', 'Visual: "Continue", AP OFF at or before the minimum. Not visual: "Go around – flaps".', '']
-          ] }
+          ] },
+          { fig: FIG.finalapp }
         ] },
         { t: 'Discontinue', blocks: [
           { table: { cols: ['Condition', 'Action'], rows: [
@@ -314,7 +320,8 @@
             ['Below the missed approach altitude', 'Set the go-around altitude on the FCU.', ''],
             ['Each check point', 'PM calls the distance and the check altitude. PF adjusts the FPA to regain the profile, then returns to the published angle.', ''],
             ['DA — "Minimum"', 'Visual: "Continue", AP OFF. Not visual: "Go around – flaps". No level-off at the MDA.', '']
-          ] }
+          ] },
+          { fig: FIG.fpa }
         ] },
         { t: 'Threats', blocks: [
           { warn: 'V/S or FPA: −3.0 in FPA is a 3° path; the same knob in HDG-V/S gives −300 ft/min. Check TRK-FPA on the FCU, FPA on the FMA and the bird on the PFD.' },
@@ -343,6 +350,49 @@
             ['ACC ALT', 'Speed target increases. Retract the flaps on schedule (F, S).', ''],
             ['Clean', 'After take-off / climb checklist items as required. Plan the next approach or the diversion.', '']
           ] },
+          // FCTM PR-NP-SOP-260 P 2/6 to 3/6 (AP/FD go-around phase activation), drawn in our own style.
+          { fig: '<svg viewBox="0 0 640 260" role="img" aria-label="Go-around: thrust levers to TOGA. With the FLAPS lever not at 0: SRS and GA TRK engage and the FMS goes to the GA phase. With FLAPS 0: the AP and FD stay in the approach mode, the FMS stays in APPR and LVR CLB flashes" font-family="Arial,Helvetica,sans-serif" font-size="14">' +
+            '<rect width="640" height="260" rx="12" fill="#0b1018"/>' +
+            '<rect x="220" y="14" width="200" height="34" rx="6" fill="none" stroke="#fff" stroke-width="2"/><text x="320" y="37" fill="#fff" text-anchor="middle" font-size="15">Thrust levers to TOGA detent</text>' +
+            '<path d="M290 48 L160 84 M350 48 L480 84" stroke="#8a94a3" stroke-width="2" fill="none"/>' +
+            '<rect x="20" y="84" width="280" height="160" rx="6" fill="none" stroke="#00e676" stroke-width="2"/>' +
+            '<text x="160" y="108" fill="#00e676" text-anchor="middle" font-size="15" font-weight="bold">FLAPS lever not in 0</text>' +
+            '<text x="32" y="134" fill="#e6edf3">SRS and GA TRK (NAV) engage</text>' +
+            '<text x="32" y="158" fill="#e6edf3">GA phase on the FMS</text>' +
+            '<text x="32" y="182" fill="#e6edf3">Missed approach = active F-PLN</text>' +
+            '<text x="32" y="206" fill="#e6edf3">Speed brakes retract if extended</text>' +
+            '<text x="32" y="230" fill="#e6edf3">AP/FD off: PF holds 15° of pitch</text>' +
+            '<rect x="340" y="84" width="280" height="160" rx="6" fill="none" stroke="#ffb300" stroke-width="2"/>' +
+            '<text x="480" y="108" fill="#ffb300" text-anchor="middle" font-size="15" font-weight="bold">FLAPS lever at 0</text>' +
+            '<text x="352" y="134" fill="#e6edf3">AP/FD stay in approach or</text>' +
+            '<text x="352" y="154" fill="#e6edf3">landing mode (G/S, LOC, LAND, FLARE)</text>' +
+            '<text x="352" y="178" fill="#e6edf3">FMS stays in APPR phase</text>' +
+            '<text x="352" y="202" fill="#e6edf3">LVR CLB flashes on the FMA</text>' +
+            '<text x="352" y="230" fill="#ffb300">Act without delay</text>' +
+            '</svg>' },
+          // FCTM PR-NP-SOP-260 P 1/6 to 3/6 (go-around phase, SRS, engine acceleration, acceleration altitude); the sequence labels are the ones in the table above. Drawn in our own style.
+          { fig: '<svg viewBox="0 0 640 300" role="img" aria-label="Go-around profile: TOGA and SRS, a small loss of altitude while the engines accelerate, flaps one step and gear up once established, NAV for the missed approach, then at the acceleration altitude the target speed increases to green dot." xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif" font-size="13">' +
+            '<rect width="640" height="300" rx="12" fill="#0b1018"/>' +
+            '<path d="M20 262 H620" stroke="#6b5a3e" stroke-width="3"/>' +
+            '<path d="M24 120 L150 190" stroke="#8a94a3" stroke-width="3" stroke-dasharray="7 5" fill="none"/>' +
+            '<path d="M24 120 L150 190 C175 204 195 208 215 200 C245 188 270 150 330 110 L480 56 L620 56" stroke="#00e676" stroke-width="3" fill="none"/>' +
+            '<circle cx="150" cy="190" r="5" fill="#fff"/>' +
+            '<text x="150" y="226" fill="#fff" text-anchor="middle" font-weight="bold">TOGA</text>' +
+            '<text x="150" y="244" fill="#e6edf3" text-anchor="middle">SRS · GA TRK</text>' +
+            '<text x="60" y="108" fill="#e6edf3">Approach</text>' +
+            '<path d="M200 214 V234" stroke="#8a94a3" stroke-width="1.5"/>' +
+            '<text x="205" y="256" fill="#ffb300">Altitude is lost while the engines accelerate</text>' +
+            '<circle cx="262" cy="160" r="4" fill="#fff"/>' +
+            '<text x="272" y="168" fill="#e6edf3">Flaps one step, then gear up</text>' +
+            '<text x="272" y="184" fill="#e6edf3">(positive climb, safely established)</text>' +
+            '<circle cx="330" cy="110" r="4" fill="#fff"/>' +
+            '<text x="338" y="140" fill="#e6edf3">NAV: missed approach on the active F-PLN</text>' +
+            '<circle cx="480" cy="56" r="4" fill="#fff"/>' +
+            '<text x="480" y="38" fill="#fff" text-anchor="middle" font-weight="bold">ACC ALT</text>' +
+            '<text x="618" y="80" fill="#00e676" text-anchor="end">target speed: green dot</text>' +
+            '<text x="30" y="28" fill="#e6edf3">SRS target: the higher of VAPP or IAS at TOGA,</text>' +
+            '<text x="30" y="46" fill="#e6edf3">at most VLS +25 (all engines) or VLS +15 (one engine out)</text>' +
+            '</svg>' },
           { h: 'Notes' },
           { list: [
             'Check the FCU altitude: the go-around altitude was set during the approach.',

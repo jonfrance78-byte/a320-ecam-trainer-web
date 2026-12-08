@@ -287,7 +287,7 @@ src:"FCTM PR-NP-SOP Takeoff, Crosswind Takeoff"},
 a:`<p>CI (Cost Index) is the ratio of time-related cost to fuel cost. The FMS (Flight Management System) uses it to compute ECON (economic) speeds and Mach.</p><ul><li>CI 0: minimum fuel consumption (maximum range).</li><li>Maximum CI (999): minimum time.</li></ul><p>The tropopause entry on the INIT page also needs to be correct for accurate FMS predictions.</p>`,
 src:"FCTM PR-NP-SP FMGS Initialization; FCOM DSC-22_20"},
 {id:"p07",s:"proc",t:"Climb & Cruise",q:"What does green dot speed represent, and when is it used operationally?",
-a:`<p>Green dot is the best lift-to-drag ratio speed in clean configuration. It gives the best climb gradient. It is the engine-out operating speed in clean configuration, and the recommended holding speed when no other speed is required.</p>`,
+a:`<p>Green dot is the best lift-to-drag ratio speed in clean configuration. It gives the best climb gradient. It is the engine-out operating speed in clean configuration, and the recommended holding speed when no other speed is required.</p><div data-fig="eo_cruise"></div>`,
 src:"FCOM DSC-22_30 Speeds; FCTM PR-AEP-ENG"},
 {id:"p08",s:"proc",t:"Descent & Approach",q:"How is the approach phase activated, and what happens to managed speed if it is not?",
 a:`<p>It activates automatically when the aircraft passes the DECEL (deceleration) pseudo-waypoint in NAV (Navigation) mode. You can also activate it manually with ACTIVATE APPR PHASE on the MCDU (Multipurpose Control and Display Unit) PERF page.</p><p>If it is not activated, managed speed keeps the descent target (for example 250 kt) and the aircraft does not decelerate towards green dot, S, F and VAPP.</p>`,
@@ -328,7 +328,7 @@ src:"FCOM PRO-ABN Memory Items; QRH"},
 a:`<p>AP (Autopilot) OFF, A/THR (Autothrust) OFF, FD (Flight Director) OFF, then:</p><ul><li>Below THR RED ALT (thrust reduction altitude): TOGA / 15°.</li><li>Above THR RED ALT, below FL100: CLB / 10°.</li><li>Above FL100: CLB / 5°.</li></ul><p>Flaps: if CONF 0, keep CONF 0. Otherwise keep the current configuration. Speedbrakes retracted. Landing gear up (if safe).</p><p>When the flight path is safe and stable, use the QRH pitch/thrust tables.</p>`,
 src:"FCOM PRO-ABN-34 Unreliable Speed Indication; FCTM PR-AEP-NAV"},
 {id:"a03",s:"abn",t:"Memory Items",q:"LOSS OF BRAKING: give the memory items in order.",
-a:`<ol><li>REV: MAX.</li><li>BRAKE PEDALS: RELEASE.</li><li>A/SKID &amp; N/W STRG (Anti-Skid and Nosewheel Steering): OFF.</li><li>BRAKE PEDALS: PRESS. Limit brake pressure to about 1 000 PSI.</li><li>If still no braking: PARKING BRAKE with short, successive applications.</li></ol><p>Releasing the pedals before switching A/SKID off avoids a sudden full-pressure application on the alternate system.</p>`,
+a:`<ol><li>REV: MAX.</li><li>BRAKE PEDALS: RELEASE.</li><li>A/SKID &amp; N/W STRG (Anti-Skid and Nosewheel Steering): OFF.</li><li>BRAKE PEDALS: PRESS. Limit brake pressure to about 1 000 PSI.</li><li>If still no braking: PARKING BRAKE with short, successive applications.</li></ol><p>Releasing the pedals before switching A/SKID off avoids a sudden full-pressure application on the alternate system.</p><div data-fig="brk_loss"></div>`,
 src:"FCOM PRO-ABN-32 Loss of Braking; QRH"},
 {id:"a04",s:"abn",t:"Memory Items",q:"EMERGENCY DESCENT: what are the memory items?",
 a:`<ol><li>CREW OXY MASKS: USE.</li><li>SIGNS: ON.</li><li>EMERGENCY DESCENT: INITIATE.</li></ol><p>Initiate means: select a lower altitude and pull, HDG (Heading) as required, SPD/MACH as appropriate (MMO/VMO if structural integrity is not in doubt), THR IDLE if A/THR (Autothrust) is not engaged, then SPD BRK FULL. The ECAM procedure follows once established.</p>`,
@@ -346,7 +346,7 @@ src:"FCTM PR-AEP-MISC Rejected Takeoff"},
 a:`<p>Manual maximum braking (pedals fully pressed to a stop) is needed if the autobrake is inoperative, or if the reject is below 72 kt. Below 72 kt the ground spoilers do not deploy and A/BRK MAX does not activate. With A/BRK MAX working, avoid pressing the pedals.</p><p>DECEL means actual deceleration has reached about 80% of the selected rate. It does not confirm the autobrake is working. On a contaminated runway it may never come on even though antiskid is working correctly. Confirm deceleration by feel and by the PFD (Primary Flight Display) speed trend.</p>`,
 src:"FCTM PR-AEP-MISC RTO Technique; FCOM DSC-32"},
 {id:"a09",s:"abn",t:"RTO & Engine Failure",q:"Engine failure after V1: rotation technique, pitch target and use of the beta target.",
-a:`<p>At VR, rotate at about 3°/s towards an initial pitch of 12.5°, then follow SRS (Speed Reference System) orders.</p><p>The blue beta target replaces the yellow sideslip index. The lateral normal law commands some rudder to minimise sideslip, but not the full amount, so the pilot adds rudder pedal to centre the beta target. Control heading with bank. If the beta target cannot be centred with full rudder, accelerate. Trim out pedal force with rudder trim, then engage the AP (Autopilot).</p><p>Aircraft handling comes first. Stabilise pitch, speed and flight path before starting ECAM actions.</p>`,
+a:`<p>At VR, rotate at about 3°/s towards an initial pitch of 12.5°, then follow SRS (Speed Reference System) orders.</p><p>The blue beta target replaces the yellow sideslip index. The lateral normal law commands some rudder to minimise sideslip, but not the full amount, so the pilot adds rudder pedal to centre the beta target. Control heading with bank. If the beta target cannot be centred with full rudder, accelerate. Trim out pedal force with rudder trim, then engage the AP (Autopilot).</p><p>Aircraft handling comes first. Stabilise pitch, speed and flight path before starting ECAM actions.</p><div data-fig="eo_takeoff"></div>`,
 src:"FCTM PR-AEP-ENG Engine Failure After V1; FCOM DSC-27"},
 {id:"a10",s:"abn",t:"RTO & Engine Failure",q:"How do you tell a flameout without damage from an engine failure with damage?",
 a:`<p>Flameout without damage: rapid decrease in N1, N2, EGT (Exhaust Gas Temperature) and FF (Fuel Flow).</p><p>Suspect damage if two or more of the following occur:</p><ul><li>Rapid EGT increase above the red line.</li><li>Significant rotor speed mismatch, or no rotation.</li><li>Significant vibration and/or buffeting.</li><li>Abnormal oil pressure or temperature.</li><li>Hydraulic system loss.</li><li>Repeated or uncontrollable engine stalls.</li></ul><p>The answer decides the ECAM path: ENG SHUT DOWN with relight consideration, or ENG FAIL with damage (no relight).</p>`,
@@ -384,7 +384,7 @@ src:"FCOM DSC-29 Hydraulic — Description"},
 a:`<p>The PTU (Power Transfer Unit) runs automatically, in either direction, when the pressure differential between Green and Yellow exceeds 500 PSI. It transfers hydraulic power, not fluid.</p><p>It is inhibited during cargo door operation, when the Yellow electric pump runs from the door control, so that Green is not pressurised. There are further ground inhibition conditions linked to engine start and the parking brake: check FCOM DSC-29 for the exact logic on your standard. The PTU pushbutton can switch it off manually.</p>`,
 src:"FCOM DSC-29 PTU"},
 {id:"t03",s:"tech",t:"Hydraulics",q:"When does the RAT deploy automatically, and what does it power?",
-a:`<p>It deploys automatically when AC BUS 1 and AC BUS 2 are both lost (with speed above 100 kt). It can also be deployed manually (RAT MAN ON).</p><p>It pressurises the Blue system, which drives the CSM/G (Constant Speed Motor/Generator, the emergency generator) and provides Blue hydraulic power for flight controls.</p>`,
+a:`<p>It deploys automatically when AC BUS 1 and AC BUS 2 are both lost (with speed above 100 kt). It can also be deployed manually (RAT MAN ON).</p><p>It pressurises the Blue system, which drives the CSM/G (Constant Speed Motor/Generator, the emergency generator) and provides Blue hydraulic power for flight controls.</p><div data-fig="elec_chain"></div>`,
 src:"FCOM DSC-29 RAT; DSC-24 Emergency Generation"},
 {id:"t04",s:"tech",t:"Electrics",q:"List the AC and DC generation sources and their ratings.",
 a:`<ul><li>2 IDGs (Integrated Drive Generators), one per engine, 90 kVA each, 115 V / 400 Hz.</li><li>APU GEN (Auxiliary Power Unit generator), 90 kVA.</li><li>Emergency generator (CSM/G), driven by the Blue system, 5 kVA.</li><li>External power (GPU, Ground Power Unit).</li><li>2 batteries, plus a static inverter that supplies AC STAT INV from battery power.</li><li>DC from TR (Transformer Rectifier) 1, TR 2 and the ESS TR.</li></ul>`,
@@ -1651,7 +1651,7 @@ a:`<p>The crew explained the discrepancy away as the result of a direct routing,
 src:"Safety First: Fuel Monitoring on A320 Family Aircraft"},
 /* idg */
 {id:"sf-idg-1",s:"sf",t:"idg",q:"How can a single ELEC GEN FAULT in an idle descent turn into ELEC EMER CONFIG within seconds?",
-a:`<p>When one IDG (Integrated Drive Generator) trips, the other suddenly takes the whole electrical load. If its CSD (Constant Speed Drive) hydraulic blocks are worn, it cannot hold 400 Hz. Its GCU (Generator Control Unit) then disconnects it as well. With both AC buses lost, the RAT (Ram Air Turbine) deploys and the aircraft is in emergency electrical configuration and Alternate law.</p>`,
+a:`<p>When one IDG (Integrated Drive Generator) trips, the other suddenly takes the whole electrical load. If its CSD (Constant Speed Drive) hydraulic blocks are worn, it cannot hold 400 Hz. Its GCU (Generator Control Unit) then disconnects it as well. With both AC buses lost, the RAT (Ram Air Turbine) deploys and the aircraft is in emergency electrical configuration and Alternate law.</p><div data-fig="elec_speed"></div>`,
 src:"Safety First: Preventing Loss of Engine Generators"},
 {id:"sf-idg-2",s:"sf",t:"idg",q:"What is the IDG \"straight-through\" speed, and why does idle thrust contribute to these failures?",
 a:`<p>It is the input speed at which the CSD (Constant Speed Drive) needs no correction to produce 400 Hz. Near idle, engine speed is close to this value, so the regulation keeps switching on and off. A worn CSD responds late and the frequency fluctuates outside limits. That is why most events happened in descent.</p>`,
@@ -1861,7 +1861,7 @@ src:"Safety First: Engine Thrust Management — Thrust Setting at Takeoff"},
 a:`<p>After the stabilisation step, increase thrust <b>progressively</b> to takeoff thrust as the aircraft accelerates. The ram air reduces inlet distortion and so the risk of an engine stall and the asymmetry it causes.</p><p>Hold <b>full</b> forward stick (instead of half) up to 80 kt, then release it to neutral by 100 kt, to load the nosewheel.</p>`,
 src:"Safety First: Engine Thrust Management — Thrust Setting at Takeoff; FCOM PRO-NOR-SOP Takeoff"},
 {id:"sf-thr-3",s:"sf",t:"thr",q:"Asymmetric thrust at low speed makes the aircraft veer and you can't hold the centreline. What is the technique?",
-a:`<p>Reject using the FCTM low-speed engine failure technique:</p><ul><li>All thrust levers to IDLE immediately.</li><li>Select all reversers.</li><li>Use the rudder pedals for directional control, plus symmetric or differential braking as needed.</li></ul><p>In the case study, repeated alternating corrections (thrust, rudder, tiller) made the veer worse, and the aircraft left the runway at under 31 kt.</p>`,
+a:`<p>Reject using the FCTM low-speed engine failure technique:</p><ul><li>All thrust levers to IDLE immediately.</li><li>Select all reversers.</li><li>Use the rudder pedals for directional control, plus symmetric or differential braking as needed.</li></ul><p>In the case study, repeated alternating corrections (thrust, rudder, tiller) made the veer worse, and the aircraft left the runway at under 31 kt.</p><div data-fig="eng_lowspeed"></div>`,
 src:"Safety First: Engine Thrust Management — Thrust Setting at Takeoff; FCTM PR-AEP-ENG"},
 {id:"sf-thr-4",s:"sf",t:"thr",q:"What is the PM's thrust-monitoring role on the roll, and why does seat and pedal adjustment matter?",
 a:`<p>The PM monitors N1/EPR (Engine Pressure Ratio) below 80 kt, calls "THRUST SET" when takeoff thrust is reached, and announces any asymmetry immediately. The PM may call a reject if needed.</p><p>At low speed only nosewheel steering and differential braking keep you straight. You must be able to reach full rudder and maximum braking at the same time. Pedals set too far away can even give opposite differential braking.</p>`,
@@ -2002,7 +2002,7 @@ a:`<p>You should already have <b>briefed the worst-case direct-to</b> and agreed
 src:"Safety First: Prevention of Unstable Approaches"},
 /* rev */
 {id:"sf-rev-1",s:"sf",t:"rev",q:"What are the two SOP rules for reverse selection on landing?",
-a:`<ol><li>Select reverse <b>immediately after main gear touchdown, not before</b>.</li><li>Once reverse is selected, a <b>full-stop landing is mandatory</b>. The PF must not start a go-around after selecting the reversers.</li></ol>`,
+a:`<ol><li>Select reverse <b>immediately after main gear touchdown, not before</b>.</li><li>Once reverse is selected, a <b>full-stop landing is mandatory</b>. The PF must not start a go-around after selecting the reversers.</li></ol><div data-fig="rev_inop"></div>`,
 src:"Safety First: Thrust Reverser Selection is a Decision to Stop; FCOM PRO-NOR-SOP Landing"},
 {id:"sf-rev-2",s:"sf",t:"rev",q:"In the CFM56 event, why did only ENG 1's reverser fail to stow on the go-around?",
 a:`<p>Each ECU (Electronic Control Unit) commands stow only if it computes "ground" from its own LGCIU (Landing Gear Control and Interface Unit) side when the lever leaves REV. Slight lever misalignment and side-to-side timing, plus a left main gear bounce, gave ECU 1 "flight" and ECU 2 "ground". ENG 1 stayed deployed and auto-idle held it at idle. The aircraft veered left, crossed the runway edge at 1 ft, and the beta target was flagged.</p>`,
@@ -2207,6 +2207,10 @@ const FLS = [
 ].map((x,i)=>Object.assign(x,{id:"fls"+String(i+1).padStart(2,"0"),s:"fls",t:"FLS"}));
 /* Exam diagrams (0.7.68): small drawings of our own, shown with the explanation. */
 const XFIG = {
+elecrem:`<svg viewBox="0 0 360 170" role="img" aria-label="Significant remaining systems in the emergency electrical configuration: fly, navigate, communicate."><g font-size="11" font-family="sans-serif" text-anchor="middle">
+<!-- FCTM PR-AEP-ELEC P 3/4 -->
+${[["FLY","#1f7a3d","#e3f4e8",["PFD1","Alternate law"]],["NAVIGATE","#1f4e79","#e6eefb",["ND1","FMGC1","RMP1","VOR1/ILS1","DME1"]],["COMMUNICATE","#8a5a00","#fbf3dc",["VHF1","HF1","ATC1"]]].map((c,k)=>`<rect x="${k*120}" y="6" width="116" height="116" rx="4" fill="${c[2]}" stroke="${c[1]}"/><text x="${k*120+58}" y="24" fill="${c[1]}" font-weight="700">${c[0]}</text>${c[3].map((t,j)=>`<text x="${k*120+58}" y="${44+j*16}">${t}</text>`).join("")}`).join("")}
+<text x="180" y="146">On BAT some additional loads are lost,</text><text x="180" y="161">such as FAC1 and FMGC1.</text></g></svg>`,
 hyd:`<svg viewBox="0 0 360 170" role="img" aria-label="Hydraulic systems: green, blue, yellow"><g font-size="11" font-family="sans-serif" text-anchor="middle">
 <rect x="10" y="20" width="100" height="40" rx="4" fill="#e3f4e8" stroke="#1f7a3d"/><text x="60" y="37" fill="#1f7a3d" font-weight="700">GREEN</text><text x="60" y="52">ENG 1 pump</text>
 <rect x="130" y="20" width="100" height="40" rx="4" fill="#e6eefb" stroke="#1f4e79"/><text x="180" y="37" fill="#1f4e79" font-weight="700">BLUE</text><text x="180" y="52">Elec pump</text>
@@ -2415,7 +2419,7 @@ const SYS = [
  {q:"If you press the guarded NAV button, the MCDU RAD NAV pages are inhibited and only the RMP controls navaid tuning.",
   o:["False.","True."],ok:1,ex:"True. With NAV selected on an RMP, the MCDU RAD NAV pages are inhibited and navaids are tuned from the RMP."},
  {q:"When the aircraft is in the emergency electrical configuration:",
-  o:["RMP 2 and ACPs 1 and 2 are operative.","RMP 1 and ACPs 1 and 2 are operative.","RMPs 1 and 2 and ACPs 1 and 2 are operative.","RMP 1 and ACP 1 are operative."],ok:1,ex:"In emergency electrical configuration RMP 1 and ACPs 1 and 2 remain."},
+  o:["RMP 2 and ACPs 1 and 2 are operative.","RMP 1 and ACPs 1 and 2 are operative.","RMPs 1 and 2 and ACPs 1 and 2 are operative.","RMP 1 and ACP 1 are operative."],ok:1,ex:"In emergency electrical configuration RMP 1 and ACPs 1 and 2 remain.",fig:"elecrem"},
  {q:"The selected database date has expired. When must the active database be changed?",
   o:["At 0900Z on the effective date, but not in flight.","Any time before takeoff.","Before entering the preflight data.","The following calendar day."],ok:2,ex:"Change to the current database before entering any preflight data, because swapping deletes what was entered."},
  {q:"Which is NOT a basic mode of GPWS?",
@@ -3657,6 +3661,80 @@ CARDS.tos = {title:"What do you do?", credit:"From Safety First #29.", items:[
   {q:"Runway change during taxi; the MCDU shows CHECK TAKE OFF DATA.",opts:[["Recompute and re-enter or confirm the take-off data",1,"The runway change invalidated the speeds."],["Clear the message",0,"The speeds were invalidated; check them."],["Keep the old speeds",0,"Recompute for the new runway."]]},
   {q:"Intersection departure.",opts:[["Insert the T.O SHIFT",1,"TOS2 uses it to compute the lift-off distance against the runway left."],["Nothing: TOS2 knows your position",0,"Always insert the T.O SHIFT."],["Turn T.O SURV off",0,"Insert the shift instead."]]},
   {q:"A NOTAM has shortened the runway and the database is not updated.",opts:[["Switch TOS2 off with the T.O SURV pushbutton",1,"Otherwise it would compute against the wrong length."],["Keep it on",0,"Its runway length is wrong."],["Ignore the NOTAM",0,"Never."]]}]};
+
+/* ---------- FCTM abnormal figures (drawn from the FCTM PR-AEP text; our own diagrams) ---------- */
+const sbox = (x,y,w,h,c,head,body,o={})=>box(x,y,w,h,c)+T(x+10,y+20,head,{c,s:o.hs||12,w:700})+wrapT(x+10,y+40,body,{w:o.w||23,s:o.s||11.5,lh:o.lh||15});
+FIGS.brk_loss = fig(`<svg viewBox="0 0 640 330" role="img" aria-label="Loss of braking: A/SKID and N/W STRG OFF in three steps, reverse thrust and parking brake.">
+ <!-- FCTM PR-AEP-BRK P 1/2 and 2/2 -->
+ ${T(0,14,"A/SKID & N/W STRG OFF: THREE STEPS",{c:C.mut,s:11.5})}
+ ${sbox(0,26,190,116,C.cy,"1 · PF","Release the brake pedals.")}
+ ${sbox(225,26,190,116,C.a,"2 · PF asks, PM sets","Request the PM to set the A/SKID & N/W STRG switch to OFF.")}
+ ${sbox(450,26,190,116,C.g,"3 · PF","Press the brake pedals only after the PM has set OFF. Maximum 1 000 PSI. Monitor BRAKES PRESS.",{w:24,s:11})}
+ ${arrow(192,84,223,84)}${arrow(417,84,448,84)}
+ ${T(0,168,"REVERSE THRUST (SPEED FALLS TO THE RIGHT)",{c:C.mut,s:11.5})}
+ <rect x="0" y="176" width="400" height="44" fill="${C.panel}" stroke="${C.cy}" stroke-width="1.4"/><rect x="400" y="176" width="240" height="44" fill="${C.panel}" stroke="${C.g}" stroke-width="1.4"/>
+ ${T(200,202,"Full reverse may be used until a stop",{c:C.cy,s:11.5,a:"middle"})}${T(520,194,"Idle reverse",{c:C.g,s:11.5,a:"middle"})+T(520,210,"if the aircraft can stop on the runway",{c:C.g,s:10,a:"middle"})}
+ <line x1="400" y1="170" x2="400" y2="226" stroke="${C.fg}" stroke-width="2"/>${T(400,240,"70 kt",{a:"middle",s:12,w:700})}
+ ${sbox(0,250,640,76,C.r,"If still no braking: PARKING BRAKE","Short successive applications. Brake onset asymmetry may be felt at each one. If possible, delay to low speed: less risk of tyre burst and lateral control difficulties.",{w:86,s:11})}
+</svg>`,"Our own diagram of the FCTM LOSS OF BRAKING technique.");
+FIGS.eo_takeoff = fig(`<svg viewBox="0 0 640 350" role="img" aria-label="One engine out take-off flight path: V1, engine failure, VR, positive climb, beta target, AP engaged, 400 ft, acceleration altitude with flaps 1 at F and flaps 0 at S, then green dot, OP CLB and MCT.">
+ <!-- FCTM PR-AEP-ENG P 9/24 to 13/24; not to scale -->
+ ${T(0,14,"DURING TURNS THE AP/FD LIMITS THE BANK ANGLE BELOW MANOEUVRING SPEEDS",{c:C.mut,s:11})}
+ <line x1="0" y1="176" x2="640" y2="176" stroke="${C.rule}" stroke-width="1.2" stroke-dasharray="4 4"/>
+ <path d="M10 170 H150 L320 80 H480 L630 28" fill="none" stroke="${C.g}" stroke-width="3" stroke-linejoin="round"/>
+ ${[[70,170,1,C.cy],[105,170,2,C.r],[150,170,3,C.cy],[184,152,4,C.cy],[210,138,5,C.cy],[244,120,6,C.cy],[278,102,7,C.cy],[320,80,8,C.cy],[480,80,9,C.cy]].map(([x,y,n,c])=>`<circle cx="${x}" cy="${y}" r="9" fill="${c}"/><text x="${x}" y="${y+4}" font-size="11" font-weight="700" text-anchor="middle" fill="${C.bg}">${n}</text>`).join("")}
+ ${T(380,98,"F",{c:C.g,s:13,a:"middle",w:700})}${T(430,98,"S",{c:C.g,s:13,a:"middle",w:700})}
+ <circle cx="380" cy="80" r="4" fill="${C.g}"/><circle cx="430" cy="80" r="4" fill="${C.g}"/>
+ ${T(380,62,"Flaps 1 (if applicable)",{c:C.fg,s:10.5,a:"middle"})}${T(430,116,"Flaps 0",{c:C.fg,s:10.5,a:"middle"})}
+ ${T(105,194,"X",{c:C.r,s:12,a:"middle",w:700})}
+ ${[["1","V1"],["2","Engine failure"],["3","VR: rotate to 12.5°, about 3°/s"],["","After liftoff, follow SRS"],["4","Positive climb: L/G UP"],["5","Beta target: centre with rudder, set trim"]]
+   .map((r,k)=>T(0,224+k*20,r[0],{c:C.cy,s:11,w:700})+T(16,224+k*20,r[1],{s:10.5})).join("")}
+ ${[["6","AP engaged"],["7","400 ft min: ECAM actions"],["8","EO acceleration altitude: level off"],["9","Green dot: ALT check/set, ALT knob pull,"],["","THR lever MCT"]]
+   .map((r,k)=>T(350,224+k*20,r[0],{c:C.cy,s:11,w:700})+T(366,224+k*20,r[1],{s:10.5})).join("")}
+</svg>`,"Our own diagram of the one engine-out take-off pattern in the FCTM. Not to scale.");
+FIGS.eo_cruise = fig(`<svg viewBox="0 0 640 380" role="img" aria-label="Engine failure in cruise: thrust levers MCT and A/THR off, then the standard strategy at M 0.78 / 300 kt or the obstacle strategy at green dot.">
+ <!-- FCTM PR-AEP-ENG P 14/24 to 16/24 -->
+ ${sbox(0,0,640,88,C.r,"ENGINE FAILURE RECOGNISED: PF SIMULTANEOUSLY","Sets all thrust levers to MCT · Disconnects A/THR",{w:90,s:12})}
+ ${T(10,62,"HDG as appropriate and pull · determine the EO recovery altitude",{c:C.mut,s:10.5})}${T(10,77,"Set SPEED and pull · set that altitude and pull: OPEN DES",{c:C.mut,s:10.5})}
+ ${sbox(0,104,312,128,C.cy,"STANDARD STRATEGY","Speed target M 0.78 / 300 kt. REC MAX EO altitude on the MCDU PROG page. When V/S is below 500 ft/min: V/S -500 ft/min and A/THR on.",{w:42})}
+ ${sbox(328,104,312,128,C.a,"OBSTACLE STRATEGY (DRIFT DOWN)","Speed target green dot: rate and angle of descent reduced. Drift down ceiling on the MCDU PERF CRZ page (EO). When clear of obstacles, revert to the standard strategy.",{w:42})}
+ <line x1="10" y1="258" x2="630" y2="258" stroke="${C.rule}" stroke-dasharray="4 4"/>
+ <path d="M30 262 L250 336 H330" fill="none" stroke="${C.cy}" stroke-width="3"/><path d="M330 262 L560 304 H632" fill="none" stroke="${C.a}" stroke-width="3"/>
+ ${T(260,330,"standard",{c:C.cy,s:11,a:"middle"})}${T(560,298,"drift down",{c:C.a,s:11,a:"middle"})}
+ ${T(0,352,"Do not delay the descent. Do not decelerate below green dot.",{c:C.mut,s:10.5})}${T(0,368,"Fixed speed strategy (ETOPS): FCOM PRO-SPO-40-40.",{c:C.mut,s:10.5})}
+</svg>`,"Our own diagram of the FCTM cruise engine failure strategies. Not to scale.");
+FIGS.elec_chain = fig(`<svg viewBox="0 0 640 96" role="img" aria-label="Emergency electrical configuration: AC BUS 1 and 2 lost, the RAT extends, blue hydraulic drives the emergency generator, which supplies AC ESS and DC ESS.">
+ <!-- FCTM PR-AEP-ELEC P 1/4 -->
+ ${[["AC BUS 1 + 2 lost",C.r],["RAT extends automatically",C.cy],["Blue hydraulic circuit",C.cy],["Emergency generator",C.g],["AC ESS and DC ESS BUS",C.g]].map((b,k)=>box(k*132,10,112,60,b[1])+wrapT(k*132+56,36,b[0],{w:15,s:11,lh:14,c:b[1],a:"middle"})).join("")}
+ ${[0,1,2,3].map(k=>arrow(k*132+114,40,k*132+130,40)).join("")}
+</svg>`,"Our own diagram from the FCTM emergency electrical configuration.");
+FIGS.elec_speed = fig(`<svg viewBox="0 0 640 340" role="img" aria-label="Emergency electrical configuration by speed: 140 knots minimum RAT speed, 125 knots RAT stalls, 100 knots DC BAT BUS connected, 50 knots AC ESS BUS shed and all display units lost.">
+ <!-- FCTM PR-AEP-ELEC P 1/4 to 3/4 -->
+ ${T(0,14,"EMER CONFIG: WHAT HAPPENS AS SPEED FALLS",{c:C.mut,s:11.5})}
+ <line x1="70" y1="30" x2="70" y2="282" stroke="${C.rule}" stroke-width="2"/>
+ ${[[140,"Minimum RAT speed: approach at least 140 kt to keep the EMER GEN supplying",C.g],[125,"RAT stalls: EMER GEN no longer powered, batteries only, AC and DC SHED ESS shed",C.a],[100,"DC BAT BUS automatically connected",C.cy],[50,"AC ESS BUS shed. All display units lost approaching 50 kt",C.r],[0,"Stop",C.mut]].map(([kt,t,c])=>{const y=30+(140-kt)*1.8;return `<circle cx="70" cy="${y}" r="6" fill="${c}"/>${T(60,y+4,kt+" kt",{a:"end",s:12,w:700,c})}${kt?wrapT(90,y+4,t,{w:82,s:11,lh:13}):""}`;}).join("")}
+ ${box(0,296,640,38,C.a)}${T(10,312,"On some aircraft, when the landing gear is down: EMER GEN no longer powered, batteries only,",{s:10.5})}${T(10,326,"SHED buses shed. Flight time is limited to 22 min.",{s:10.5})}
+</svg>`,"Our own diagram of the FCTM technical background. Both standards are shown as written.");
+FIGS.eng_lowspeed = fig(`<svg viewBox="0 0 640 278" role="img" aria-label="Engine failure at low speed on the ground: both thrust levers to idle, select both reversers, rudder pedals with symmetrical or differential braking.">
+ <!-- FCTM PR-AEP-ENG P 9/24 -->
+ ${T(0,14,"ENGINE FAILURE AT LOW SPEED ON THE GROUND",{c:C.mut,s:11.5})}
+ ${sbox(0,26,190,116,C.cy,"1","Immediately reduce both thrust levers to IDLE: less thrust asymmetry.")}
+ ${sbox(225,26,190,116,C.a,"2","Select both reversers, irrespective of which engine has failed.")}
+ ${sbox(450,26,190,116,C.g,"3","Rudder pedal for directional control, plus symmetrical or differential braking if needed.",{w:24,s:11})}
+ ${arrow(192,84,223,84)}${arrow(417,84,448,84)}
+ ${sbox(0,162,640,28,C.mut,"Steering hand-wheels may be used when taxi speed is reached.","",{hs:11})}
+ ${sbox(0,200,640,28,C.mut,"If rudder pedal and differential braking are needed, apply both on the same side.","",{hs:11})}
+ ${sbox(0,238,640,28,C.a,"Below 72 kt the ground spoilers will not deploy and the autobrake will not activate.","",{hs:11})}
+</svg>`,"Our own diagram of the FCTM technique.");
+FIGS.rev_inop = fig(`<svg viewBox="0 0 640 196" role="img" aria-label="Inoperative reversers: with at least one reverser operative select reverse thrust on both engines as normal; with none operative do not select reverse, but still set both thrust levers to the idle detent.">
+ <!-- FCTM PR-AEP-ENG P 22/24 and 23/24 -->
+ ${T(0,14,"THRUST LEVERS WITH INOPERATIVE REVERSER(S): RTO AND LANDING",{c:C.mut,s:11.5})}
+ ${sbox(0,26,312,100,C.g,"AT LEAST ONE REVERSER OPERATIVE","Select reverser thrust on both engines, as per normal procedures.",{w:40})}
+ ${sbox(328,26,312,100,C.a,"NO REVERSERS OPERATIVE","Do not select reverser thrust. The PF still sets both thrust levers to the IDLE detent, as per normal procedures.",{w:40})}
+ ${T(0,148,"ENG 1(2) REVERSER FAULT may be triggered after reverser thrust is selected:",{c:C.mut,s:10.5})}
+ ${T(0,163,"a reminder that one reverser is inoperative.",{c:C.mut,s:10.5})}
+ ${T(0,184,"Briefing: status of the reversers and whether reverser thrust can be used; handling during roll-out.",{c:C.mut,s:10.5})}
+</svg>`,"Our own diagram of the FCTM thrust lever recommendations.");
 
 function mountWidgets(root){
   root.querySelectorAll("[data-fig]").forEach(el=>{ const f = FIGS[el.dataset.fig]; if(f) el.outerHTML = typeof f==="function" ? f() : f; });
